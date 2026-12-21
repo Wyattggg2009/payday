@@ -53,6 +53,14 @@ input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-
     <button id="loginButton">UNLOCK</button><div class="message" id="loginMessage"></div>
    </form>
   </div>
+  <div id="accessGate" class="auth hidden">
+<h2>Computer approval required</h2>
+<p>Choose your trusted computer. Payday will send an unlock request to its open dashboard.</p>
+<select id="computerSelect" style="width:100%;background:#08140e;border:1px solid #31523d;color:white;border-radius:9px;padding:12px;font:inherit"><option value="">Choose your computer…</option></select>
+<button id="requestUnlock">REQUEST UNLOCK</button>
+<div class="message" id="accessMessage"></div>
+<p>Once approved, this flip phone stays unlocked for 30 days.</p>
+</div>
   <div id="tracker" class="hidden">
    <div class="clock" id="clock">--:--</div><div class="date" id="date">---</div>
    <div class="label">SHIFT COUNTER</div>
@@ -82,6 +90,43 @@ input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-
 const URL='https://fcefqdjjhmkwmavtrbop.supabase.co',KEY='sb_publishable_UMCWad2TwG17RxuidexGxw_5mJo5I2d';
 const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
 let user=null,active=null,shifts=[],rate=11,busy=false;
+let flipDeviceId=null,computerList=[],pendingRequestId=null;
+function flipKey(){let k=localStorage.getItem('payday_flip_device_key');if(!k){k=crypto.randomUUID();localStorage.setItem('payday_flip_device_key',k)}return k}
+async function setupFlipAccess(){
+ const r=await db.from('payday_trusted_devices').upsert({owner_id:user.id,device_key:flipKey(),device_name:'Payday Flip',device_type:'flip',last_seen_at:new Date().toISOString()},{onConflict:'owner_id,device_key'}).select('id,approved_until').single();
+ if(r.error)throw r.error;flipDeviceId=r.data.id;
+ const list=await db.from('payday_trusted_devices').select('id,device_name,last_seen_at').eq('owner_id',user.id).eq('device_type','computer').order('last_seen_at',{ascending:false});
+ if(list.error)throw list.error;computerList=list.data||[];
+ $('computerSelect').innerHTML='<option value="">Choose your computer…</option>';
+ computerList.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.device_name+' · last active '+new Date(d.last_seen_at).toLocaleDateString();$('computerSelect').appendChild(o)});
+ if(r.data.approved_until&&new Date(r.data.approved_until)>new Date()){unlockFlip();return}
+ showAccessGate();
+}
+function showAccessGate(){ $('tracker').classList.add('hidden');$('accessGate').classList.remove('hidden');$('login').classList.add('hidden');}
+function unlockFlip(){ $('accessGate').classList.add('hidden');$('tracker').classList.remove('hidden');paint(); }
+async function checkFlipApproval(){
+ if(!user||!flipDeviceId||!$('tracker').classList.contains('hidden'))return;
+ const r=await db.from('payday_trusted_devices').select('approved_until').eq('id',flipDeviceId).maybeSingle();
+ if(r.error)return;
+ if(r.data?.approved_until&&new Date(r.data.approved_until)>new Date()){unlockFlip();say('Approved! This flip phone is trusted for 30 days.');return}
+ if(pendingRequestId){
+  const q=await db.from('payday_unlock_requests').select('status').eq('id',pendingRequestId).maybeSingle();
+  if(q.data?.status==='denied'){pendingRequestId=null;$('accessMessage').textContent='Request denied. Choose a computer and try again.'}
+ }
+}
+$('requestUnlock').onclick=async()=>{
+ const target=$('computerSelect').value;if(!target){$('accessMessage').textContent='Choose your computer first.';return}
+ $('requestUnlock').disabled=true;$('accessMessage').textContent='Sending request…';
+ try{
+  const existing=await db.from('payday_unlock_requests').select('id').eq('owner_id',user.id).eq('flip_device_id',flipDeviceId).eq('computer_device_id',target).eq('status','pending').maybeSingle();
+  if(existing.error)throw existing.error;
+  if(existing.data)pendingRequestId=existing.data.id;
+  else{const r=await db.from('payday_unlock_requests').insert({owner_id:user.id,flip_device_id:flipDeviceId,computer_device_id:target,status:'pending'}).select('id').single();if(r.error)throw r.error;pendingRequestId=r.data.id}
+  $('accessMessage').textContent='Request sent. Approve it on your computer’s Payday dashboard.';
+ }catch(e){$('accessMessage').textContent=e.message||'Could not send request.'}
+ finally{$('requestUnlock').disabled=false}
+};
+
 const say=t=>$('message').textContent=t||'';
 const cash=(n,d=2)=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const elapsed=ms=>{let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')};
@@ -98,15 +143,15 @@ $('network').textContent='● SYNCED';$('network').style.color='#8dffb6';
 async function load(){let [settings,rows]=await Promise.all([db.from('payday_settings').select('hourly_rate').eq('owner_id',user.id).maybeSingle(),db.from('payday_shifts').select('*').eq('owner_id',user.id).order('started_at',{ascending:false})]);if(settings.error)throw settings.error;if(rows.error)throw rows.error;rate=Number(settings.data?.hourly_rate)||11;shifts=[];active=null;for(const s of rows.data||[]){if(!s.ended_at&&!active)active=s;else if(s.ended_at)shifts.push(s)}paint()}
 async function save(s){let breaks=s.breaks||[],mins=Math.round(breaks.reduce((n,b)=>n+Math.max(0,((b.end?new Date(b.end).getTime():Date.now())-new Date(b.start).getTime())/60000),0));let r=await db.from('payday_shifts').upsert({id:s.id||crypto.randomUUID(),owner_id:user.id,started_at:s.started_at,ended_at:s.ended_at||null,unpaid_break_minutes:mins,breaks,hourly_rate:Number(s.hourly_rate)||rate,note:s.note||null});if(r.error)throw r.error}
 async function action(fn){if(busy)return;busy=true;['clockIn','clockOut','breakStart','breakStop'].forEach(id=>$(id).disabled=true);try{await fn();await load();say('Saved ✓')}catch(e){say(e.message||'Could not save.');}finally{busy=false;paint()}}
-async function signIn(e){e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Connecting…';try{let name=$('username').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name))throw Error('Check your Pack username.');let r=await db.auth.signInWithPassword({email:name+'@connecthub.example.com',password:$('password').value});if(r.error)throw r.error;user=r.data.user;let gate=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(gate.error||!gate.data||gate.data.active!==true){await db.auth.signOut();user=null;throw Error('This Pack account is not active.')}await load();$('password').value='';$('login').classList.add('hidden');$('tracker').classList.remove('hidden');$('loginMessage').textContent='';}catch(e){$('loginMessage').textContent=e.message||'Sign in failed.'}finally{$('loginButton').disabled=false}}
+async function signIn(e){e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Connecting…';try{let name=$('username').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name))throw Error('Check your Pack username.');let r=await db.auth.signInWithPassword({email:name+'@connecthub.example.com',password:$('password').value});if(r.error)throw r.error;user=r.data.user;let gate=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(gate.error||!gate.data||gate.data.active!==true){await db.auth.signOut();user=null;throw Error('This Pack account is not active.')}await load();await setupFlipAccess();$('password').value='';$('loginMessage').textContent='';}catch(e){$('loginMessage').textContent=e.message||'Sign in failed.'}finally{$('loginButton').disabled=false}}
 $('loginForm').addEventListener('submit',signIn);
 $('clockIn').onclick=()=>action(async()=>{if(active)throw Error('Already clocked in.');active={started_at:new Date().toISOString(),ended_at:null,hourly_rate:rate,breaks:[]};await save(active)});
 $('clockOut').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');let b=active.breaks.find(x=>!x.end);if(b)b.end=new Date().toISOString();active.ended_at=new Date().toISOString();await save(active)});
 $('breakStart').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');if(active.breaks.some(b=>!b.end))throw Error('Break already running.');active.breaks.push({start:new Date().toISOString(),end:null});await save(active)});
 $('breakStop').onclick=()=>action(async()=>{if(!active)throw Error('No active shift.');let b=active.breaks.find(x=>!x.end);if(!b)throw Error('No break is running.');b.end=new Date().toISOString();await save(active)});
-$('signOut').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];$('tracker').classList.add('hidden');$('login').classList.remove('hidden');say('')};
-db.auth.getSession().then(async r=>{if(r.data.session){user=r.data.session.user;let g=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(g.data?.active){try{await load();$('login').classList.add('hidden');$('tracker').classList.remove('hidden')}catch(e){say(e.message)}}else await db.auth.signOut()}});
-setInterval(()=>{if(user)paint()},250);
+$('signOut').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];flipDeviceId=null;pendingRequestId=null;$('tracker').classList.add('hidden');$('accessGate').classList.add('hidden');$('login').classList.remove('hidden');say('')};
+db.auth.getSession().then(async r=>{if(r.data.session){user=r.data.session.user;let g=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(g.data?.active){try{await load();await setupFlipAccess()}catch(e){say(e.message)}}else await db.auth.signOut()}});
+setInterval(()=>{if(user){paint();checkFlipApproval()}},2500);
 })();
 </script>
 </body></html>
