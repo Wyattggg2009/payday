@@ -25,6 +25,8 @@ https://wyattggg2009.github.io/payday/
 - Earnings timeline with selectable 7-day and 30-day views.
 - Detailed live dashboard with quick section navigation, pay-period calculator, and weekly overtime planner.
 - Daily goal progress, paid-hours totals, and shift notes.
+- Monthly budget planner: reserves Spotify Duo and ChatGPT Plus subscriptions, then allocates the remaining take-home amount across food, necessities, gaming, savings, and living/personal spending.
+- Editable subscription prices, monthly take-home amount, and allocation sliders; budget settings sync with the signed-in account.
 - Editable hourly rate, daily goal, usual weekly hours, and tax profile.
 - Backdate an active clock-in or manually log completed shifts.
 - Estimated take-home pay with federal, Ohio, Dayton, Social Security, and Medicare estimates.
@@ -34,7 +36,7 @@ https://wyattggg2009.github.io/payday/
 
 ## Data and privacy
 
-Payday uses its own `payday_shifts` and `payday_settings` tables in The Pack's existing Supabase project. Row Level Security is enabled and each signed-in user can access only rows whose `owner_id` matches their authenticated user ID. The app uses a publishable/anonymous key; no service-role key is included in this website.
+Payday uses its own `payday_shifts` and `payday_settings` tables in The Pack's existing Supabase project. Monthly budget settings are stored with each user's private `payday_settings` row. Row Level Security is enabled and each signed-in user can access only rows whose `owner_id` matches their authenticated user ID. The app uses a publishable/anonymous key; no service-role key is included in this website.
 
 Payday records are separate from The Pack messages, contacts, and other app tables. Only use the website with your own Pack account.
 
