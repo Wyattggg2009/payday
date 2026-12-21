@@ -227,9 +227,10 @@ footer{padding:22px 0;border-top:1px solid var(--line);letter-spacing:2px;font-w
 <section class="panel budgetPanel" id="budgetPanel" style="margin-top:16px">
  <div class="sectionTag">MONTHLY MONEY PLAN</div>
  <h2>Expenses &amp; budget</h2>
- <p class="sub">Enter the take-home money you expect to have available this month. Payday reserves your subscriptions first, then divides the rest into your categories.</p>
+ <p class="sub">Payday estimates your take-home pay from this month’s completed and active shifts, subtracts Spotify Duo and ChatGPT Plus, then shows the live amount assigned to every category. You can switch to a manual monthly estimate anytime.</p>
  <div class="grid budgetInputs" style="margin-top:8px">
   <label class="field">Monthly take-home available <input id="budgetIncome" type="number" min="0" step="0.01" value="0"></label>
+  <label class="field" style="grid-column:1/-1;flex-direction:row;align-items:center"><input id="budgetLiveMode" type="checkbox" checked style="width:18px;max-width:18px;min-height:18px"> Automatically estimate from this month’s Payday shifts</label>
   <label class="field">Spotify Duo / month <input id="budgetSpotify" type="number" min="0" step="0.01" value="18.99"></label>
   <label class="field">ChatGPT Plus / month <input id="budgetChatGPT" type="number" min="0" step="0.01" value="20.00"></label>
  </div>
@@ -237,7 +238,7 @@ footer{padding:22px 0;border-top:1px solid var(--line);letter-spacing:2px;font-w
   <div class="kpi"><strong id="budgetSubscriptionTotal">$38.99</strong><small>Subscriptions reserved</small></div>
   <div class="kpi"><strong id="budgetAfterBills">$0.00</strong><small>Left after subscriptions</small></div>
   <div class="kpi"><strong id="budgetAllocated">$0.00</strong><small>Assigned to categories</small></div>
-  <div class="kpi"><strong id="budgetIncomeLabel">$0.00</strong><small>Monthly take-home input</small></div>
+  <div class="kpi"><strong id="budgetIncomeLabel">$0.00</strong><small id="budgetIncomeCaption">Estimated take-home earned this month</small></div>
  </div>
  <div id="budgetWarning" class="notice" role="status"></div>
  <div class="budgetSplitHead"><div><div class="sectionTag">YOUR ALLOCATION</div><h3>Divide the remaining money</h3></div><span class="tag">Percent of money after subscriptions</span></div>
@@ -372,7 +373,13 @@ async function saveShift(s){let r=await client.from('payday_shifts').upsert(toDb
 async function removeShift(id){let r=await client.from('payday_shifts').delete().eq('id',id).eq('owner_id',user.id);if(r.error)throw r.error}
 function syncForm(){ $('rate').value=data.rate;$('goal').value=data.goal;$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile }
 function budgetBreakdown(){
- const income=Math.max(0,Number(data.budgetIncome)||0);
+ const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).getTime(),nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
+ const monthShifts=data.shifts.filter(s=>s.start>=monthStart&&s.start<nextMonth);
+ let monthGross=monthShifts.reduce((sum,s)=>sum+paidHours(s)*Number(s.rate||0),0);
+ if(data.active&&data.active.start>=monthStart&&data.active.start<nextMonth)monthGross+=paidHours(data.active)*Number(data.active.rate||data.rate||0);
+ const liveTakeHome=netEstimate(monthGross).net;
+ const liveMode=$('budgetLiveMode')?.checked!==false;
+ const income=Math.max(0,liveMode?liveTakeHome:Number(data.budgetIncome)||0);
  const subscriptions=Math.max(0,Number(data.spotifyDuo)||0)+Math.max(0,Number(data.chatgptPlus)||0);
  const remaining=Math.max(0,income-subscriptions);
  const percentages=[Number(data.foodPct)||0,Number(data.essentialsPct)||0,Number(data.gamingPct)||0,Number(data.savingsPct)||0];
@@ -382,7 +389,7 @@ function budgetBreakdown(){
  const remainingCents=Math.round(remaining*100);
  const allocatedBeforeLiving=amounts.slice(0,4).reduce((sum,value)=>sum+Math.round(value*100),0);
  amounts[4]=Math.max(0,remainingCents-allocatedBeforeLiving)/100;
- return {income,subscriptions,remaining,shortfall:Math.max(0,subscriptions-income),split,amounts};
+ return {income,liveTakeHome,monthGross,liveMode,subscriptions,remaining,shortfall:Math.max(0,subscriptions-income),split,amounts};
 }
 function renderBudget(){
  const b=budgetBreakdown();
@@ -390,6 +397,9 @@ function renderBudget(){
  $('budgetAfterBills').textContent=money(b.remaining);
  $('budgetAllocated').textContent=money(b.amounts.reduce((sum,value)=>sum+value,0));
  $('budgetIncomeLabel').textContent=money(b.income);
+ $('budgetIncomeCaption').textContent=b.liveMode?'Estimated take-home earned this month':'Manual monthly take-home';
+ $('budgetIncome').disabled=b.liveMode;
+ $('budgetIncome').style.opacity=b.liveMode?'.45':'1';
  $('budgetFoodAmount').textContent=money(b.amounts[0]);
  $('budgetEssentialsAmount').textContent=money(b.amounts[1]);
  $('budgetGamingAmount').textContent=money(b.amounts[2]);
@@ -486,6 +496,7 @@ $('goal').onchange=()=>act(async()=>{data.goal=Math.max(0,Number($('goal').value
 $('hoursWeek').onchange=()=>act(async()=>{data.hoursWeek=Math.min(100,Math.max(1,Number($('hoursWeek').value)||20));await saveSettings()});
 $('taxProfile').onchange=()=>act(async()=>{data.taxProfile=$('taxProfile').value;await saveSettings()});
 ['budgetIncome','budgetSpotify','budgetChatGPT'].forEach(id=>$(id).addEventListener('input',renderBudget));
+$('budgetLiveMode').addEventListener('change',renderBudget);
 $('budgetIncome').onchange=()=>act(async()=>{data.budgetIncome=Math.max(0,Number($('budgetIncome').value)||0);await saveSettings()});
 $('budgetSpotify').onchange=()=>act(async()=>{data.spotifyDuo=Math.max(0,Number($('budgetSpotify').value)||0);await saveSettings()});
 $('budgetChatGPT').onchange=()=>act(async()=>{data.chatgptPlus=Math.max(0,Number($('budgetChatGPT').value)||0);await saveSettings()});
