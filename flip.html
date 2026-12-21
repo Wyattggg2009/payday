@@ -154,7 +154,7 @@ async function pairFlip(e){
  try{
   const response=await fetch(URL+'/functions/v1/payday-flip-pair',{
    method:'POST',
-   headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},
+   headers:{'Content-Type':'application/json','apikey':KEY},
    body:JSON.stringify({code,device_key:flipKey()})
   });
   const result=await response.json().catch(()=>({error:'The pairing service returned an unreadable response.'}));
