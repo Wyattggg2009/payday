@@ -3,199 +3,93 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b2b"><title>Payday — Live Earnings Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b1421;--panel:#142236;--panel2:#1b2d43;--muted:#9aabc0;--green:#55e6a0;--line:#294058;--white:#f5f8fc}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1c3950 0,transparent 55%),var(--bg);color:var(--white);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 .wrap{max-width:960px;margin:auto;padding:24px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--green)}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:12px}
-.hero,.panel{background:linear-gradient(145deg,#17283d,#111e30);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 50px #0003}.hero{text-align:center}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.5px;font-weight:700}.money{font-size:clamp(48px,10vw,82px);font-weight:850;letter-spacing:-4px;color:var(--green);font-variant-numeric:tabular-nums;margin:5px 0}.sub{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}.stat{background:#0e1a2a;border:1px solid var(--line);border-radius:15px;padding:14px}.stat strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted)}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}button{border:0;border-radius:12px;padding:13px 19px;font-weight:750;font-size:14px;cursor:pointer;background:var(--green);color:#082016}button.secondary{background:#263b52;color:var(--white);border:1px solid #3b536d}button.danger{background:#512d37;color:#ffdce2;border:1px solid #79404d}button:disabled{opacity:.4;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.panel h2{font-size:17px;margin:0 0 16px}.field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;color:var(--muted)}input{width:120px;background:#0b1726;border:1px solid var(--line);border-radius:9px;color:var(--white);padding:10px;font:inherit}.goalbar{height:9px;background:#26394d;border-radius:20px;overflow:hidden;margin:12px 0}.goalbar div{height:100%;background:var(--green);width:0;transition:width .3s}.history{width:100%;border-collapse:collapse;font-size:13px}.history th,.history td{text-align:left;padding:10px 5px;border-bottom:1px solid var(--line)}.history th{color:var(--muted);font-weight:600}.history td:last-child,.history th:last-child{text-align:right}.empty{color:var(--muted);padding:12px 0}.note{font-size:12px;color:var(--muted);margin-top:18px}.status{display:inline-flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;background:#718399}.dot.live{background:var(--green);box-shadow:0 0 12px var(--green)}footer{text-align:center;color:#718399;font-size:12px;margin-top:20px}
+.hero,.panel,.auth{background:linear-gradient(145deg,#17283d,#111e30);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 50px #0003}.hero{text-align:center}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.5px;font-weight:700}.money{font-size:clamp(48px,10vw,82px);font-weight:850;letter-spacing:-4px;color:var(--green);font-variant-numeric:tabular-nums;margin:5px 0}.sub{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}.stat{background:#0e1a2a;border:1px solid var(--line);border-radius:15px;padding:14px}.stat strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted)}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}button{border:0;border-radius:12px;padding:13px 19px;font-weight:750;font-size:14px;cursor:pointer;background:var(--green);color:#082016}button.secondary{background:#263b52;color:var(--white);border:1px solid #3b536d}button.danger{background:#512d37;color:#ffdce2;border:1px solid #79404d}button:disabled{opacity:.4;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.panel h2{font-size:17px;margin:0 0 16px}.field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;color:var(--muted)}input,select{width:150px;max-width:60%;background:#0b1726;border:1px solid var(--line);border-radius:9px;color:var(--white);padding:10px;font:inherit}.goalbar{height:9px;background:#26394d;border-radius:20px;overflow:hidden;margin:12px 0}.goalbar div{height:100%;background:var(--green);width:0;transition:width .3s}.history{width:100%;border-collapse:collapse;font-size:13px}.history th,.history td{text-align:left;padding:10px 5px;border-bottom:1px solid var(--line)}.history th{color:var(--muted);font-weight:600}.history td:last-child,.history th:last-child{text-align:right}.empty{color:var(--muted);padding:12px 0}.note{font-size:12px;color:var(--muted);margin-top:18px}.status{display:inline-flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;background:#718399}.dot.live{background:var(--green);box-shadow:0 0 12px var(--green)}footer{text-align:center;color:#718399;font-size:12px;margin-top:20px}.authWrap{max-width:440px;margin:9vh auto;padding:18px}.auth h1{margin:0 0 8px}.auth label{display:block;color:var(--muted);margin:14px 0}.auth input{display:block;width:100%;max-width:none;margin-top:6px}.auth button{width:100%;margin-top:12px}.hidden{display:none!important}.notice{margin:12px 0;color:var(--green);min-height:20px}.warning{color:#ffd58a}.topActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:650px){.wrap{padding:16px 12px 40px}.hero,.panel{padding:18px}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.grid{grid-template-columns:1fr}.money{letter-spacing:-2px}}
 </style>
 </head>
-<body><main class="wrap">
-<header class="top"><div class="brand">pay<span>day</span>.</div><div class="pill status"><i class="dot" id="dot"></i><span id="status">Not clocked in</span></div></header>
+<body>
+<section id="loginView" class="authWrap"><form id="loginForm" class="auth">
+<div class="brand">pay<span>day</span>.</div><h1>Sign in privately</h1><p class="sub">Use your existing The Pack username and password. Payday does not offer public account registration.</p>
+<label>Pack username<input id="username" autocomplete="username" autocapitalize="none" required maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="Your Pack username"></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button id="loginBtn">Sign in to Payday</button><div id="loginError" class="notice" role="alert"></div>
+<p class="note">Your shifts are stored in a separate Payday database area. Only your signed-in account can access its own records.</p>
+</form></section>
+<main id="appView" class="wrap hidden">
+<header class="top"><div class="brand">pay<span>day</span>.</div><div class="topActions"><div class="pill status"><i class="dot" id="dot"></i><span id="status">Not clocked in</span></div><button class="secondary" id="signOut">Sign out</button></div></header>
+<div id="notice" class="notice" role="status"></div>
 <section class="hero">
-<div class="eyebrow">ESTIMATED EARNINGS THIS SHIFT</div><div class="money" id="earnings">$0.00</div><div class="sub" id="clockline">Clock in when your shift begins.</div>
-<div class="stats">
-<div class="stat"><strong id="elapsed">00:00:00</strong><small>Time worked</small></div>
-<div class="stat"><strong id="rateLabel">$11.00</strong><small>Hourly rate</small></div>
-<div class="stat"><strong id="today">$0.00</strong><small>Earned today</small></div>
-</div>
-<div class="actions">
-<button id="start">Clock in</button><button class="secondary" id="break" disabled>Start unpaid break</button><button class="danger" id="finish" disabled>Clock out</button>
-</div>
+<div class="eyebrow">ESTIMATED EARNINGS THIS SHIFT</div><div class="money" id="earnings">$0.0000</div><div class="sub" id="clockline">Clock in when your shift begins.</div>
+<div class="stats"><div class="stat"><strong id="elapsed">00:00:00</strong><small>Time worked</small></div><div class="stat"><strong id="rateLabel">$11.00</strong><small>Hourly rate</small></div><div class="stat"><strong id="today">$0.00</strong><small>Earned today</small></div></div>
+<div class="actions"><button id="start">Clock in</button><button class="secondary" id="break" disabled>Start unpaid break</button><button class="danger" id="finish" disabled>Clock out</button></div>
 </section>
-<section class="panel" style="margin-top:16px">
-<h2>Estimated take-home pay</h2><div class="money" style="font-size:42px;letter-spacing:-1px;text-align:left" id="netShift">$0.00</div>
-<div class="sub">After estimated taxes on today's logged earnings</div>
-<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><strong id="grossShift">$0.00</strong><small>Gross shift pay</small></div><div class="stat"><strong id="taxShift">$0.00</strong><small>Estimated taxes</small></div></div>
-<div class="sub" id="taxDetails" style="margin-top:14px">Estimated federal, Ohio, Dayton, Social Security and Medicare taxes.</div>
-<p class="note">Estimate only. Assumes Dayton resident tax; excludes school-district tax, benefits, and other deductions.</p>
-</section>
-<section class="panel" style="margin-top:16px">
-<h2>Backlog a shift</h2>
-<div class="grid" style="margin-top:0">
-<label class="field">Work date <input id="logDate" type="date"></label>
-<label class="field">Start time <input id="logStart" type="time" value="08:00"></label>
-<label class="field">End time (leave blank if still working) <input id="logEnd" type="time"></label>
-<label class="field">Unpaid break minutes <input id="logBreak" type="number" min="0" step="1" value="0"></label>
-</div>
-<div class="actions"><button id="applyStart" class="secondary">Set / clock in at this start time</button><button id="savePast">Save completed shift</button></div>
-<p class="note">For today's shift, choose today's date and 8:00 AM, then tap “Set / clock in at this start time.” This adjusts an active shift or starts one from that time. For a finished shift, enter its end time and save it.</p>
-</section>
+<section class="panel" style="margin-top:16px"><h2>Estimated take-home pay</h2><div class="money" style="font-size:42px;letter-spacing:-1px;text-align:left" id="netShift">$0.00</div><div class="sub">After estimated taxes on today's logged earnings</div><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><strong id="grossShift">$0.00</strong><small>Gross pay</small></div><div class="stat"><strong id="taxShift">$0.00</strong><small>Estimated taxes</small></div></div><div class="sub" id="taxDetails" style="margin-top:14px">Estimated federal, Ohio, Dayton, Social Security and Medicare taxes.</div><p class="note">Estimate only. Assumes Dayton resident tax; excludes school-district tax, benefits, and other deductions.</p></section>
+<section class="panel" style="margin-top:16px"><h2>Backlog a shift</h2><div class="grid" style="margin-top:0"><label class="field">Work date <input id="logDate" type="date"></label><label class="field">Start time <input id="logStart" type="time" value="08:00"></label><label class="field">End time <input id="logEnd" type="time"></label><label class="field">Unpaid break minutes <input id="logBreak" type="number" min="0" step="1" value="0"></label></div><div class="actions"><button id="applyStart" class="secondary">Set / clock in at this start time</button><button id="savePast">Save completed shift</button></div><p class="note">Leave end time blank to start or adjust today's active clock. Enter an end time to save a completed shift.</p></section>
 <div class="grid">
-<section class="panel"><h2>Pay settings</h2>
-<label class="field">Hourly rate <input id="rate" type="number" min="0.01" step="0.01" value="11.00"></label>
-<label class="field">Daily goal <input id="goal" type="number" min="0" step="1" value="100"></label>
-<label class="field">Usual hours per week <input id="hoursWeek" type="number" min="1" max="100" step="1" value="20"></label>
-<label class="field">Federal tax profile <select id="taxProfile"><option value="standard">Single standard deduction</option><option value="dependent">May be claimed as a dependent</option></select></label>
-<div class="sub">Used to estimate annual income taxes. Adjust these to match your situation.</div>
-<div class="goalbar"><div id="goalFill"></div></div><div class="sub" id="goalText">$0.00 of $100.00</div>
-<p class="note">Unpaid breaks pause the earnings clock. Your rate is saved on this device.</p></section>
-<section class="panel"><h2>This week</h2><div class="money" style="font-size:36px;letter-spacing:-1px;text-align:left" id="week">$0.00</div><div class="sub" id="weekHours">0h 0m worked</div><p class="note">Based on completed shifts and your current shift, using local device time.</p></section>
+<section class="panel"><h2>Pay settings</h2><label class="field">Hourly rate <input id="rate" type="number" min="0.01" step="0.01" value="11.00"></label><label class="field">Daily goal <input id="goal" type="number" min="0" step="1" value="100"></label><label class="field">Usual hours per week <input id="hoursWeek" type="number" min="1" max="100" step="1" value="20"></label><label class="field">Federal tax profile <select id="taxProfile"><option value="single_standard">Single standard deduction</option><option value="dependent">May be claimed as a dependent</option></select></label><div class="sub">Used for an approximate annualized tax estimate.</div><div class="goalbar"><div id="goalFill"></div></div><div class="sub" id="goalText">$0.00 of $100.00</div><p class="note">Settings sync with your account.</p></section>
+<section class="panel"><h2>This week</h2><div class="money" style="font-size:36px;letter-spacing:-1px;text-align:left" id="week">$0.00</div><div class="sub" id="weekHours">0.00 hours worked</div><p class="note">Monday through Sunday, based on local time.</p></section>
 </div>
-<section class="panel" style="margin-top:16px"><h2>Recent shifts</h2><div id="history"><div class="empty">Your completed shifts will appear here.</div></div><div class="actions" style="justify-content:flex-start"><button class="secondary" id="export">Export CSV</button><button class="secondary" id="clear">Clear history</button></div></section>
-<p class="note">Payday stores data only in this browser using local storage. Clearing browser data or switching devices may remove it. Earnings are estimates before taxes, deductions, and employer adjustments.</p>
-<footer>PAYDAY · PERSONAL SHIFT TRACKER</footer>
+<section class="panel" style="margin-top:16px"><h2>Recent shifts</h2><div id="history"><div class="empty">Your completed shifts will appear here.</div></div><div class="actions" style="justify-content:flex-start"><button class="secondary" id="export">Export CSV</button><button class="secondary" id="importLocal">Import this device's old history</button><button class="danger" id="clear">Clear history</button></div><p id="importHint" class="note hidden">Local history found. Import copies it to your account and leaves the original browser copy untouched.</p></section>
+<p class="note">Payday Server Edition · GitHub Pages website · Supabase account sync. Your account password is never stored by Payday.</p><footer>PAYDAY · PERSONAL SHIFT TRACKER</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id), KEY='payday_tracker_v1';
-let data=JSON.parse(localStorage.getItem(KEY)||'null')||{rate:11,goal:100,active:null,shifts:[]};
-data.hoursWeek=data.hoursWeek??20;data.taxProfile=data.taxProfile??'standard';
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
-function money(n,places=2){return '
+(function(){
+'use strict';
+const SUPABASE_URL='https://fcefqdjjhmkwmavtrbop.supabase.co';
+const SUPABASE_KEY='sb_publishable_UMCWad2TwG17RxuidexGxw_5mJo5I2d';
+const LOCAL_KEY='payday_tracker_v1';
+const $=id=>document.getElementById(id);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user=null,data={rate:11,goal:100,hoursWeek:20,taxProfile:'dependent',active:null,shifts:[]},busy=false,channel=null;
+function msg(t,kind){$('notice').textContent=t||'';$('notice').className='notice'+(kind?' '+kind:'')}
+function money(n,p){p=p===undefined?2:p;return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:p,maximumFractionDigits:p})}
 function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
-function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
-function shiftPay(a){return workedMs(a)*a.rate/3600000}
-function progressiveTax(income,brackets){let tax=0;for(let i=0;i<brackets.length;i++){let lower=i?brackets[i-1][0]:0,upper=brackets[i][0];if(income>lower)tax+=Math.max(0,Math.min(income,upper)-lower)*brackets[i][1]}return tax}
-function annualTaxEstimate(){
- const annual=Math.max(0,(Number(data.rate)||0)*(Number(data.hoursWeek)||20)*52);
- const deduction=data.taxProfile==='dependent'?Math.min(16100,Math.max(1350,annual+450)):16100;
- const taxable=Math.max(0,annual-deduction);
- const federal=progressiveTax(taxable,[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]);
- const ohio=annual>26050?332+(annual-26050)*.0275:0;
- return {annual,federal,ohio};
-}
-function netEstimate(gross){
- const t=annualTaxEstimate(),base=t.annual||1,fica=gross*.0765,dayton=gross*.025;
- const federal=gross*t.federal/base,ohio=gross*t.ohio/base;
- return {net:Math.max(0,gross-federal-ohio-fica-dayton),tax:federal+ohio+fica+dayton,federal,ohio,fica,dayton};
-}
-function dayStart(t){let d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
-function render(){
- const now=Date.now(),a=data.active,rate=Number(data.rate)||0;
- $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile;
- let live=a?shiftPay(a):0,elapsed=a?workedMs(a):0;
- $('earnings').textContent=money(live,4);$('elapsed').textContent=duration(elapsed);
- $('status').textContent=!a?'Not clocked in':a.breaks.some(b=>!b.end)?'On unpaid break':'Clocked in';
- $('dot').className='dot'+(a&&!a.breaks.some(b=>!b.end)?' live':'');
- $('clockline').textContent=a?(a.breaks.some(b=>!b.end)?'Break started · earnings paused':'Started '+new Date(a.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})):'Clock in when your shift begins.';
- $('start').disabled=!!a;$('break').disabled=!a;$('finish').disabled=!a;
- $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
- let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
- $('today').textContent=money(today);
- const net=netEstimate(today);$('grossShift').textContent=money(today);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
- $('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
- let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
- let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
- let wh=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+workedMs(s),0)+(a&&a.start>=weekStart?elapsed:0);
- $('week').textContent=money(weekly);$('weekHours').textContent=(wh/3600000).toFixed(2)+' hours worked';
- let goal=Math.max(0,Number(data.goal)||0);$('goalFill').style.width=(goal?Math.min(100,today/goal*100):0)+'%';$('goalText').textContent=money(today)+' of '+money(goal);
- if(data.shifts.length){$('history').innerHTML='<table class="history"><thead><tr><th>Date</th><th>Duration</th><th>Pay</th></tr></thead><tbody>'+data.shifts.slice().reverse().slice(0,20).map(s=>`<tr><td>${new Date(s.start).toLocaleDateString()}</td><td>${duration(workedMs(s))}</td><td>${money(shiftPay(s))}</td></tr>`).join('')+'</tbody></table>'}else $('history').innerHTML='<div class="empty">Your completed shifts will appear here.</div>';
-}
-$('rate').addEventListener('change',e=>{let n=Number(e.target.value);if(n>0){data.rate=n;save();render()}else e.target.value=data.rate});
-$('goal').addEventListener('change',e=>{data.goal=Math.max(0,Number(e.target.value)||0);save();render()});
-$('hoursWeek').addEventListener('change',e=>{data.hoursWeek=Math.min(100,Math.max(1,Number(e.target.value)||20));save();render()});
-$('taxProfile').addEventListener('change',e=>{data.taxProfile=e.target.value;save();render()});
 function localDateValue(d){let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
-$('logDate').value=localDateValue(new Date());
-$('applyStart').onclick=()=>{
- const date=$('logDate').value,start=$('logStart').value;if(!date||!start){alert('Choose a work date and start time.');return}
- const stamp=new Date(date+'T'+start).getTime();if(!Number.isFinite(stamp)||stamp>Date.now()){alert('Start time must be valid and cannot be in the future.');return}
- if(data.active){data.active.start=stamp;data.active.rate=Number(data.rate);data.active.breaks=(data.active.breaks||[]).filter(b=>b.end&&b.end>stamp);alert('Active shift start time updated.')}
- else data.active={start:stamp,rate:Number(data.rate),breaks:[]};
- save();render();
-};
-$('savePast').onclick=()=>{
- const date=$('logDate').value,start=$('logStart').value,end=$('logEnd').value,mins=Math.max(0,Number($('logBreak').value)||0);
- if(!date||!start||!end){alert('Enter the date, start time, and end time for a completed shift.');return}
- const s=new Date(date+'T'+start).getTime(),e=new Date(date+'T'+end).getTime();
- if(!Number.isFinite(s)||!Number.isFinite(e)||e<=s||e>Date.now()){alert('Check the times. End must be after start and cannot be in the future.');return}
- if(mins*60000>=e-s){alert('Unpaid break must be shorter than the shift.');return}
- const breaks=mins?[{start:s,end:s+mins*60000}]:[];
- data.shifts.push({start:s,end:e,rate:Number(data.rate),breaks});data.shifts.sort((x,y)=>x.start-y.start);save();render();alert('Past shift saved.');
-};
-$('start').onclick=()=>{if(data.active)return;data.active={start:Date.now(),rate:Number(data.rate),breaks:[]};save();render()};
-$('break').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();else a.breaks.push({start:Date.now(),end:null});save();render()};
-$('finish').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();a.end=Date.now();data.shifts.push(a);data.active=null;save();render()};
-$('export').onclick=()=>{let rows=[['Date','Start','End','Hours worked','Hourly rate','Estimated gross pay'],...data.shifts.map(s=>[new Date(s.start).toLocaleDateString(),new Date(s.start).toLocaleTimeString(),new Date(s.end).toLocaleTimeString(),(workedMs(s)/3600000).toFixed(2),s.rate.toFixed(2),shiftPay(s).toFixed(2)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-shifts.csv';a.click();URL.revokeObjectURL(url)};
-$('clear').onclick=()=>{if(confirm('Delete all completed shift history? This cannot be undone.')){data.shifts=[];save();render()}};
-render();setInterval(render,250);
-</script></body></html>+(n||0).toLocaleString('en-US',{minimumFractionDigits:places,maximumFractionDigits:places})}
-function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
-function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
-function shiftPay(a){return workedMs(a)*a.rate/3600000}
-function progressiveTax(income,brackets){let tax=0;for(let i=0;i<brackets.length;i++){let lower=i?brackets[i-1][0]:0,upper=brackets[i][0];if(income>lower)tax+=Math.max(0,Math.min(income,upper)-lower)*brackets[i][1]}return tax}
-function annualTaxEstimate(){
- const annual=Math.max(0,(Number(data.rate)||0)*(Number(data.hoursWeek)||20)*52);
- const deduction=data.taxProfile==='dependent'?Math.min(16100,Math.max(1350,annual+450)):16100;
- const taxable=Math.max(0,annual-deduction);
- const federal=progressiveTax(taxable,[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]);
- const ohio=annual>26050?332+(annual-26050)*.0275:0;
- return {annual,federal,ohio};
-}
-function netEstimate(gross){
- const t=annualTaxEstimate(),base=t.annual||1,fica=gross*.0765,dayton=gross*.025;
- const federal=gross*t.federal/base,ohio=gross*t.ohio/base;
- return {net:Math.max(0,gross-federal-ohio-fica-dayton),tax:federal+ohio+fica+dayton,federal,ohio,fica,dayton};
-}
 function dayStart(t){let d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
-function render(){
- const now=Date.now(),a=data.active,rate=Number(data.rate)||0;
- $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile;
- let live=a?shiftPay(a):0,elapsed=a?workedMs(a):0;
- $('earnings').textContent=money(live);$('elapsed').textContent=duration(elapsed);
- $('status').textContent=!a?'Not clocked in':a.breaks.some(b=>!b.end)?'On unpaid break':'Clocked in';
- $('dot').className='dot'+(a&&!a.breaks.some(b=>!b.end)?' live':'');
- $('clockline').textContent=a?(a.breaks.some(b=>!b.end)?'Break started · earnings paused':'Started '+new Date(a.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})):'Clock in when your shift begins.';
- $('start').disabled=!!a;$('break').disabled=!a;$('finish').disabled=!a;
- $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
- let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
- $('today').textContent=money(today);
- const net=netEstimate(today);$('grossShift').textContent=money(today);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
- $('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
- let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
- let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
- let wh=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+workedMs(s),0)+(a&&a.start>=weekStart?elapsed:0);
- $('week').textContent=money(weekly);$('weekHours').textContent=(wh/3600000).toFixed(2)+' hours worked';
- let goal=Math.max(0,Number(data.goal)||0);$('goalFill').style.width=(goal?Math.min(100,today/goal*100):0)+'%';$('goalText').textContent=money(today)+' of '+money(goal);
- if(data.shifts.length){$('history').innerHTML='<table class="history"><thead><tr><th>Date</th><th>Duration</th><th>Pay</th></tr></thead><tbody>'+data.shifts.slice().reverse().slice(0,20).map(s=>`<tr><td>${new Date(s.start).toLocaleDateString()}</td><td>${duration(workedMs(s))}</td><td>${money(shiftPay(s))}</td></tr>`).join('')+'</tbody></table>'}else $('history').innerHTML='<div class="empty">Your completed shifts will appear here.</div>';
-}
-$('rate').addEventListener('change',e=>{let n=Number(e.target.value);if(n>0){data.rate=n;save();render()}else e.target.value=data.rate});
-$('goal').addEventListener('change',e=>{data.goal=Math.max(0,Number(e.target.value)||0);save();render()});
-$('hoursWeek').addEventListener('change',e=>{data.hoursWeek=Math.min(100,Math.max(1,Number(e.target.value)||20));save();render()});
-$('taxProfile').addEventListener('change',e=>{data.taxProfile=e.target.value;save();render()});
-function localDateValue(d){let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
-$('logDate').value=localDateValue(new Date());
-$('applyStart').onclick=()=>{
- const date=$('logDate').value,start=$('logStart').value;if(!date||!start){alert('Choose a work date and start time.');return}
- const stamp=new Date(date+'T'+start).getTime();if(!Number.isFinite(stamp)||stamp>Date.now()){alert('Start time must be valid and cannot be in the future.');return}
- if(data.active){data.active.start=stamp;data.active.rate=Number(data.rate);data.active.breaks=(data.active.breaks||[]).filter(b=>b.end&&b.end>stamp);alert('Active shift start time updated.')}
- else data.active={start:stamp,rate:Number(data.rate),breaks:[]};
- save();render();
-};
-$('savePast').onclick=()=>{
- const date=$('logDate').value,start=$('logStart').value,end=$('logEnd').value,mins=Math.max(0,Number($('logBreak').value)||0);
- if(!date||!start||!end){alert('Enter the date, start time, and end time for a completed shift.');return}
- const s=new Date(date+'T'+start).getTime(),e=new Date(date+'T'+end).getTime();
- if(!Number.isFinite(s)||!Number.isFinite(e)||e<=s||e>Date.now()){alert('Check the times. End must be after start and cannot be in the future.');return}
- if(mins*60000>=e-s){alert('Unpaid break must be shorter than the shift.');return}
- const breaks=mins?[{start:s,end:s+mins*60000}]:[];
- data.shifts.push({start:s,end:e,rate:Number(data.rate),breaks});data.shifts.sort((x,y)=>x.start-y.start);save();render();alert('Past shift saved.');
-};
-$('start').onclick=()=>{if(data.active)return;data.active={start:Date.now(),rate:Number(data.rate),breaks:[]};save();render()};
-$('break').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();else a.breaks.push({start:Date.now(),end:null});save();render()};
-$('finish').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();a.end=Date.now();data.shifts.push(a);data.active=null;save();render()};
-$('export').onclick=()=>{let rows=[['Date','Start','End','Hours worked','Hourly rate','Estimated gross pay'],...data.shifts.map(s=>[new Date(s.start).toLocaleDateString(),new Date(s.start).toLocaleTimeString(),new Date(s.end).toLocaleTimeString(),(workedMs(s)/3600000).toFixed(2),s.rate.toFixed(2),shiftPay(s).toFixed(2)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-shifts.csv';a.click();URL.revokeObjectURL(url)};
-$('clear').onclick=()=>{if(confirm('Delete all completed shift history? This cannot be undone.')){data.shifts=[];save();render()}};
-render();setInterval(render,250);
-</script></body></html>
+function shiftStart(s){return new Date(s.started_at).getTime()}
+function shiftEnd(s){return s.ended_at?new Date(s.ended_at).getTime():null}
+function shiftBreaks(s){return Array.isArray(s.breaks)?s.breaks:[]}
+function workedMs(s,now){let end=shiftEnd(s)||now||Date.now(),total=end-shiftStart(s);for(const b of shiftBreaks(s)){let bs=new Date(b.start).getTime(),be=b.end?new Date(b.end).getTime():end;total-=Math.max(0,be-bs)}return Math.max(0,total)}
+function shiftPay(s){return workedMs(s)*Number(s.hourly_rate||0)/3600000}
+function progressiveTax(income,brackets){let tax=0;for(let i=0;i<brackets.length;i++){let lower=i?brackets[i-1][0]:0,upper=brackets[i][0];if(income>lower)tax+=Math.max(0,Math.min(income,upper)-lower)*brackets[i][1]}return tax}
+function annualTaxEstimate(){let annual=Math.max(0,(Number(data.rate)||0)*(Number(data.hoursWeek)||20)*52),deduction=data.taxProfile==='dependent'?Math.min(16100,Math.max(1350,annual+450)):16100,taxable=Math.max(0,annual-deduction),federal=progressiveTax(taxable,[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]),ohio=annual>26050?332+(annual-26050)*.0275:0;return{annual:annual,federal:federal,ohio:ohio}}
+function netEstimate(gross){let t=annualTaxEstimate(),base=t.annual||1,fica=gross*.0765,dayton=gross*.025,federal=gross*t.federal/base,ohio=gross*t.ohio/base;return{net:Math.max(0,gross-federal-ohio-fica-dayton),tax:federal+ohio+fica+dayton,federal:federal,ohio:ohio,fica:fica,dayton:dayton}}
+function toDb(s){return{id:s.id,owner_id:user.id,started_at:new Date(s.start).toISOString(),ended_at:s.end?new Date(s.end).toISOString():null,unpaid_break_minutes:Math.round((s.breaks||[]).reduce((n,b)=>n+Math.max(0,((b.end||Date.now())-b.start)/60000),0)),breaks:(s.breaks||[]).map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null})),hourly_rate:Number(s.rate)||Number(data.rate)||11,note:s.note||null}}
+function fromDb(s){return{id:s.id,start:shiftStart(s),end:shiftEnd(s),rate:Number(s.hourly_rate),breaks:shiftBreaks(s).map(b=>({start:new Date(b.start).getTime(),end:b.end?new Date(b.end).getTime():null}))}}
+async function loadData(){let [sr,hr]=await Promise.all([client.from('payday_settings').select('*').eq('owner_id',user.id).maybeSingle(),client.from('payday_shifts').select('*').eq('owner_id',user.id).order('started_at',{ascending:true})]);if(sr.error)throw sr.error;if(hr.error)throw hr.error;let s=sr.data;if(s){data.rate=Number(s.hourly_rate);data.goal=Number(s.daily_goal);data.hoursWeek=Number(s.usual_hours_per_week);data.taxProfile=s.tax_profile;data.timezone=s.timezone}else{await saveSettings()}data.shifts=[];data.active=null;for(const row of hr.data||[]){let item=fromDb(row);if(item.end===null){if(!data.active)data.active=item;else{item.end=Date.now();data.shifts.push(item)}}else data.shifts.push(item)}}
+async function saveSettings(){let payload={owner_id:user.id,hourly_rate:Number(data.rate)||11,daily_goal:Number(data.goal)||0,usual_hours_per_week:Number(data.hoursWeek)||20,tax_profile:data.taxProfile||'dependent',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York',updated_at:new Date().toISOString()};let r=await client.from('payday_settings').upsert(payload,{onConflict:'owner_id'});if(r.error)throw r.error}
+async function saveShift(s){let r=await client.from('payday_shifts').upsert(toDb(s));if(r.error)throw r.error}
+async function removeShift(id){let r=await client.from('payday_shifts').delete().eq('id',id).eq('owner_id',user.id);if(r.error)throw r.error}
+function syncForm(){ $('rate').value=data.rate;$('goal').value=data.goal;$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile }
+function render(){let now=Date.now(),a=data.active,rate=Number(data.rate)||0,live=a?shiftPay({started_at:new Date(a.start).toISOString(),ended_at:null,hourly_rate:a.rate,breaks:a.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}):0,elapsed=a?workedMs({started_at:new Date(a.start).toISOString(),ended_at:null,breaks:a.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}):0;
+$('rateLabel').textContent=money(rate);$('earnings').textContent=money(live,4);$('elapsed').textContent=duration(elapsed);let onBreak=a&&a.breaks.some(b=>!b.end);$('status').textContent=!a?'Not clocked in':onBreak?'On unpaid break':'Clocked in';$('dot').className='dot'+(a&&!onBreak?' live':'');$('clockline').textContent=a?(onBreak?'Break started · earnings paused':'Started '+new Date(a.start).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})):'Clock in when your shift begins.';$('start').disabled=!!a;$('break').disabled=!a;$('finish').disabled=!a;$('break').textContent=onBreak?'End unpaid break':'Start unpaid break';
+let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((n,s)=>n+shiftPay({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),hourly_rate:s.rate,breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}),0)+(a&&a.start>=dayStart(now)?live:0);$('today').textContent=money(today);let net=netEstimate(today);$('grossShift').textContent=money(today);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);$('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
+let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let ws=monday.getTime(),weekly=data.shifts.filter(s=>s.start>=ws).reduce((n,s)=>n+shiftPay({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),hourly_rate:s.rate,breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}),0)+(a&&a.start>=ws?live:0),wh=data.shifts.filter(s=>s.start>=ws).reduce((n,s)=>n+Math.max(0,s.end-s.start-(s.breaks||[]).reduce((v,b)=>v+(b.end||s.end)-b.start,0)),0)+ (a&&a.start>=ws?elapsed:0);$('week').textContent=money(weekly);$('weekHours').textContent=(wh/3600000).toFixed(2)+' hours worked';let goal=Math.max(0,Number(data.goal)||0);$('goalFill').style.width=(goal?Math.min(100,today/goal*100):0)+'%';$('goalText').textContent=money(today)+' of '+money(goal);
+let all=data.shifts.slice().sort((x,y)=>y.start-x.start).slice(0,25);$('history').innerHTML=all.length?'<table class="history"><thead><tr><th>Date</th><th>Duration</th><th>Pay</th></tr></thead><tbody>'+all.map(s=>'<tr><td>'+new Date(s.start).toLocaleDateString()+'</td><td>'+duration(workedMs({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))})) )+'</td><td>'+money(shiftPay({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),hourly_rate:s.rate,breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Your completed shifts will appear here.</div>';syncForm()}
+async function refresh(){try{await loadData();render()}catch(e){msg('Sync problem: '+(e.message||'Could not load your Payday data.'),'warning')}}
+async function login(e){e.preventDefault();if(busy)return;busy=true;$('loginBtn').disabled=true;$('loginError').textContent='';try{let username=$('username').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(username))throw Error('Enter your Pack username.');let r=await client.auth.signInWithPassword({email:username+'@connecthub.example.com',password:$('password').value});if(r.error)throw r.error;user=r.data.user;let gate=await client.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(gate.error||!gate.data||gate.data.active!==true){await client.auth.signOut();user=null;throw Error('This Pack account is not active or could not be verified.');}$('password').value='';await loadData();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('logDate').value=localDateValue(new Date());render();msg('Signed in. Payday is synced to your account.');watch();if(localStorage.getItem(LOCAL_KEY)){$('importLocal').classList.remove('hidden');$('importHint').classList.remove('hidden')}}catch(err){$('loginError').textContent=err.message||'Sign-in failed. Check your Pack username and password.'}finally{busy=false;$('loginBtn').disabled=false}}
+function watch(){if(channel)client.removeChannel(channel);channel=client.channel('payday-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'payday_shifts',filter:'owner_id=eq.'+user.id},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'payday_settings',filter:'owner_id=eq.'+user.id},()=>refresh()).subscribe()}
+async function act(fn){if(busy)return;busy=true;try{await fn();await refresh()}catch(e){msg(e.message||'Could not save. Try again.','warning')}finally{busy=false}}
+$('loginForm').addEventListener('submit',login);
+$('signOut').onclick=async()=>{if(channel)await client.removeChannel(channel);await client.auth.signOut();user=null;$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');msg('')};
+$('rate').onchange=()=>act(async()=>{let n=Number($('rate').value);if(!(n>0))throw Error('Enter a valid hourly rate.');data.rate=n;await saveSettings()});
+$('goal').onchange=()=>act(async()=>{data.goal=Math.max(0,Number($('goal').value)||0);await saveSettings()});
+$('hoursWeek').onchange=()=>act(async()=>{data.hoursWeek=Math.min(100,Math.max(1,Number($('hoursWeek').value)||20));await saveSettings()});
+$('taxProfile').onchange=()=>act(async()=>{data.taxProfile=$('taxProfile').value;await saveSettings()});
+$('start').onclick=()=>act(async()=>{if(data.active)throw Error('A shift is already active.');let s={start:Date.now(),end:null,rate:Number(data.rate),breaks:[]};await saveShift(s)});
+$('break').onclick=()=>act(async()=>{if(!data.active)throw Error('Clock in first.');let b=data.active.breaks.find(x=>!x.end);if(b)b.end=Date.now();else data.active.breaks.push({start:Date.now(),end:null});await saveShift(data.active)});
+$('finish').onclick=()=>act(async()=>{if(!data.active)throw Error('No active shift.');let b=data.active.breaks.find(x=>!x.end);if(b)b.end=Date.now();data.active.end=Date.now();await saveShift(data.active)});
+$('applyStart').onclick=()=>act(async()=>{let d=$('logDate').value,t=$('logStart').value;if(!d||!t)throw Error('Choose a date and start time.');let stamp=new Date(d+'T'+t).getTime();if(!Number.isFinite(stamp)||stamp>Date.now())throw Error('Start time cannot be in the future.');if(data.active){data.active.start=stamp;data.active.rate=Number(data.rate);data.active.breaks=data.active.breaks.filter(b=>b.end&&b.end>stamp);await saveShift(data.active)}else await saveShift({start:stamp,end:null,rate:Number(data.rate),breaks:[]})});
+$('savePast').onclick=()=>act(async()=>{let d=$('logDate').value,st=$('logStart').value,en=$('logEnd').value,mins=Math.max(0,Number($('logBreak').value)||0);if(!d||!st||!en)throw Error('Enter date, start time and end time.');let start=new Date(d+'T'+st).getTime(),end=new Date(d+'T'+en).getTime();if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end>Date.now())throw Error('Check the shift times.');if(mins*60000>=end-start)throw Error('Unpaid break must be shorter than the shift.');let breaks=mins?[{start:start,end:start+mins*60000}]:[];await saveShift({start:start,end:end,rate:Number(data.rate),breaks:breaks})});
+$('clear').onclick=()=>{if(confirm('Delete all completed Payday shifts? This cannot be undone.'))act(async()=>{let r=await client.from('payday_shifts').delete().eq('owner_id',user.id).not('ended_at','is',null);if(r.error)throw r.error})};
+$('export').onclick=()=>{let rows=[['Date','Start','End','Hours worked','Hourly rate','Estimated gross pay']];data.shifts.forEach(s=>rows.push([new Date(s.start).toLocaleDateString(),new Date(s.start).toLocaleTimeString(),new Date(s.end).toLocaleTimeString(),(workedMs({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))})/3600000).toFixed(2),s.rate.toFixed(2),shiftPay({started_at:new Date(s.start).toISOString(),ended_at:new Date(s.end).toISOString(),hourly_rate:s.rate,breaks:s.breaks.map(b=>({start:new Date(b.start).toISOString(),end:b.end?new Date(b.end).toISOString():null}))}).toFixed(2)]));let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n'),blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-shifts.csv';a.click();URL.revokeObjectURL(url)};
+$('importLocal').onclick=()=>act(async()=>{let old=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');if(!old)throw Error('No local Payday history was found.');let items=(old.shifts||[]).concat(old.active?[old.active]:[]);if(!items.length)throw Error('There are no local shifts to import.');if(!confirm('Import '+items.length+' local shift record(s) to your private Payday account? Your local copy will remain untouched.'))return;for(const x of items){let start=Number(x.start),end=x.end?Number(x.end):null;if(!Number.isFinite(start))continue;let breaks=(x.breaks||[]).map(b=>({start:new Date(Number(b.start)).toISOString(),end:b.end?new Date(Number(b.end)).toISOString():null}));let payload={owner_id:user.id,started_at:new Date(start).toISOString(),ended_at:end?new Date(end).toISOString():null,unpaid_break_minutes:Math.round((x.breaks||[]).reduce((n,b)=>n+Math.max(0,((b.end||Date.now())-b.start)/60000),0)),breaks:breaks,hourly_rate:Number(x.rate)||Number(old.rate)||11};let r=await client.from('payday_shifts').insert(payload);if(r.error)throw r.error}msg('Local history imported. The original browser data was kept.');});
+$('logDate').value=localDateValue(new Date());client.auth.getSession().then(async r=>{if(r.data.session){let u=r.data.session.user;let q=await client.from('ch_accounts').select('active').eq('id',u.id).maybeSingle();if(q.data&&q.data.active){user=u;try{await loadData();$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');render();watch()}catch(e){msg('Could not load saved Payday data: '+e.message,'warning')}}}});setInterval(()=>{if(user)render()},250);
+})();
+</script>
+</body></html>
