@@ -32,7 +32,18 @@
 <header class="top"><div class="brand">pay<span>day</span>.</div><div class="topActions"><div class="pill status"><i class="dot" id="dot"></i><span id="status">Not clocked in</span></div><a class="secondary" href="flip.html" style="display:inline-block;text-decoration:none;padding:10px 13px;border-radius:12px;font-weight:750;font-size:13px">Flip phone</a><button class="secondary" id="signOut">Sign out</button></div></header>
 <div id="notice" class="notice" role="status"></div>
 <section class="panel" id="flipApprovalPanel" style="margin-top:16px;border-color:#55e6a0">
-<h2>Flip phone unlock requests</h2><div class="sub" id="flipApprovalStatus">Waiting for requests…</div>
+<h2>Flip phone unlock requests</h2>
+<div style="padding:14px;background:#0e1a2a;border:1px solid #3a596e;border-radius:14px;margin:12px 0 16px">
+<h3 style="margin:0 0 6px;font-size:15px">Pair a Flip phone once</h3>
+<p class="sub" style="margin:0 0 12px;font-size:13px">Generate a one-time code here, then enter it on the Flip phone. The code expires in five minutes and can only be used once.</p>
+<button class="secondary" id="generateFlipPairCode">Generate one-time pairing code</button>
+<div id="flipPairCodeBox" class="hidden" style="margin-top:12px;text-align:center;padding:12px;background:#071321;border:1px solid #55e6a0;border-radius:12px">
+<div style="font-size:11px;color:var(--muted);letter-spacing:1px">ENTER THIS CODE ON THE FLIP PHONE</div>
+<div id="flipPairCode" style="font-size:38px;font-weight:900;letter-spacing:9px;color:var(--green);font-variant-numeric:tabular-nums">------</div>
+<div id="flipPairExpires" class="sub" style="font-size:12px"></div>
+</div>
+</div>
+<div class="sub" id="flipApprovalStatus">Waiting for requests…</div>
 <div id="flipApprovalList" style="margin-top:10px"></div>
 <div class="actions" style="justify-content:flex-start"><button class="secondary" id="enableFlipNotifications">Enable computer notifications</button></div>
 <p class="note">Keep this Payday dashboard open to receive live requests. Approvals last 30 days.</p>
@@ -93,6 +104,35 @@ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null,data={rate:11,goal:100,hoursWeek:20,taxProfile:'dependent',active:null,shifts:[]},busy=false,channel=null;
 let trustedComputerId=null,flipApprovalChannel=null,seenFlipRequests=new Set();
 function computerKey(){let k=localStorage.getItem('payday_computer_device_key');if(!k){k=crypto.randomUUID();localStorage.setItem('payday_computer_device_key',k)}return k}
+async function hashPairingCode(value){
+ const bytes=new TextEncoder().encode(value);
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function generateFlipPairCode(){
+ const button=$('generateFlipPairCode');button.disabled=true;
+ try{
+  const random=new Uint32Array(1);crypto.getRandomValues(random);
+  const code=String(random[0]%1000000).padStart(6,'0');
+  const expires=new Date(Date.now()+5*60*1000);
+  const codeHash=await hashPairingCode(code);
+  const saved=await client.from('payday_device_pairing_codes').insert({
+   owner_id:user.id,code_hash:codeHash,expires_at:expires.toISOString()
+  });
+  if(saved.error)throw saved.error;
+  $('flipPairCode').textContent=code;
+  $('flipPairExpires').textContent='Expires '+expires.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'. Use it only on your Flip phone.';
+  $('flipPairCodeBox').classList.remove('hidden');
+  msg('One-time pairing code created. Enter it on the Flip phone now.');
+  setTimeout(()=>{
+   if($('flipPairCode').textContent===code){
+    $('flipPairCode').textContent='EXPIRED';
+    $('flipPairExpires').textContent='Generate a new code to pair.';
+   }
+  },5*60*1000);
+ }catch(e){msg('Could not create a pairing code: '+(e.message||'Try again.'),'warning')}
+ finally{button.disabled=false}
+}
 async function setupTrustedComputer(){
  $('flipApprovalPanel').style.display='block';
  const key=computerKey();
@@ -130,6 +170,7 @@ async function decideFlipRequest(requestId,flipDeviceId,approve,item){
   item.remove();$('flipApprovalStatus').textContent=approve?'Flip phone approved for 30 days.':'Request denied.';
  }catch(e){msg('Could not update flip approval: '+e.message,'warning')}
 }
+$('generateFlipPairCode').onclick=generateFlipPairCode;
 $('enableFlipNotifications').onclick=async()=>{if(!('Notification'in window)){msg('This browser does not support desktop notifications.','warning');return}const p=await Notification.requestPermission();msg(p==='granted'?'Computer notifications enabled.':'Notifications were not enabled.');};
 
 function msg(t,kind){$('notice').textContent=t||'';$('notice').className='notice'+(kind?' '+kind:'')}
