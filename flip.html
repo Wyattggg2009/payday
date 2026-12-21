@@ -149,7 +149,7 @@ async function action(fn){if(busy)return;busy=true;['clockIn','clockOut','breakS
 async function pairFlip(e){
  e.preventDefault();
  const code=$('pairingCode').value.trim();
- if(!/^\\d{6}$/.test(code)){$('loginMessage').textContent='Enter the six-digit code from your computer.';return}
+ if(!/^\d{6}$/.test(code)){$('loginMessage').textContent='Enter the six-digit code from your computer.';return}
  $('pairButton').disabled=true;$('loginMessage').textContent='Pairing securely…';
  try{
   const response=await fetch(URL+'/functions/v1/payday-flip-pair',{
