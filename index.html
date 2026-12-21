@@ -236,7 +236,7 @@ footer{padding:22px 0;border-top:1px solid var(--line);letter-spacing:2px;font-w
  <div class="kpiGrid budgetKpis">
   <div class="kpi"><strong id="budgetSubscriptionTotal">$38.99</strong><small>Subscriptions reserved</small></div>
   <div class="kpi"><strong id="budgetAfterBills">$0.00</strong><small>Left after subscriptions</small></div>
-  <div class="kpi"><strong id="budgetUnallocated">$0.00</strong><small>Not yet assigned</small></div>
+  <div class="kpi"><strong id="budgetAllocated">$0.00</strong><small>Assigned to categories</small></div>
   <div class="kpi"><strong id="budgetIncomeLabel">$0.00</strong><small>Monthly take-home input</small></div>
  </div>
  <div id="budgetWarning" class="notice" role="status"></div>
@@ -384,7 +384,7 @@ function renderBudget(){
  const b=budgetBreakdown();
  $('budgetSubscriptionTotal').textContent=money(b.subscriptions);
  $('budgetAfterBills').textContent=money(b.remaining);
- $('budgetUnallocated').textContent=money(b.unassigned);
+ $('budgetAllocated').textContent=money(b.amounts.reduce((sum,value)=>sum+value,0));
  $('budgetIncomeLabel').textContent=money(b.income);
  $('budgetFoodAmount').textContent=money(b.amounts[0]);
  $('budgetEssentialsAmount').textContent=money(b.amounts[1]);
