@@ -33,7 +33,7 @@ button.stop{background:#562932;color:#ffe7eb;border:1px solid #8c4651;box-shadow
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px auto 0;max-width:230px}
 .key{height:24px;border-radius:8px;background:linear-gradient(#45515f,#202a35);border:1px solid #5b6878;box-shadow:0 2px 0 #080c11}
 .navkey{height:31px;background:linear-gradient(#627181,#2a3542);border-radius:12px}
-.auth{display:grid;gap:10px;margin-top:25px}.auth h2{margin:0;text-align:center;color:var(--green)}.auth p{margin:0;text-align:center;color:var(--muted);font-size:11px}
+.auth{display:grid;gap:10px;margin-top:25px}#login{display:block!important}#loginForm{display:grid!important;gap:12px!important}#loginForm input{display:block!important;width:100%!important;min-height:48px!important;background:#08140e!important;border:1px solid #5a8a68!important;color:#fff!important;border-radius:9px!important;padding:12px!important;font:16px system-ui!important;opacity:1!important;visibility:visible!important}#loginForm input::placeholder{color:#a9c8b5!important;opacity:1!important}.auth h2{margin:0;text-align:center;color:var(--green)}.auth p{margin:0;text-align:center;color:var(--muted);font-size:11px}
 input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-radius:9px;padding:12px;font:inherit}
 .auth button{width:100%}.hidden{display:none!important}
 .foot{text-align:center;color:#8b9aa9;font-size:10px;margin-top:12px}
@@ -59,7 +59,7 @@ input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-
 <select id="computerSelect" style="width:100%;background:#08140e;border:1px solid #31523d;color:white;border-radius:9px;padding:12px;font:inherit"><option value="">Choose your computer…</option></select>
 <button id="requestUnlock">REQUEST UNLOCK</button>
 <div class="message" id="accessMessage"></div>
-<p>Once approved, this flip phone stays unlocked for 30 days.</p>
+<p>Once approved, this flip phone stays unlocked for 30 days.</p><button id="switchAccount" class="secondary" type="button">BACK TO SIGN IN</button>
 </div>
   <div id="tracker" class="hidden">
    <div class="clock" id="clock">--:--</div><div class="date" id="date">---</div>
@@ -114,6 +114,7 @@ async function checkFlipApproval(){
   if(q.data?.status==='denied'){pendingRequestId=null;$('accessMessage').textContent='Request denied. Choose a computer and try again.'}
  }
 }
+$('switchAccount').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];flipDeviceId=null;pendingRequestId=null;$('accessGate').classList.add('hidden');$('tracker').classList.add('hidden');$('login').classList.remove('hidden');$('loginMessage').textContent='Enter your Pack username and password.';};
 $('requestUnlock').onclick=async()=>{
  const target=$('computerSelect').value;if(!target){$('accessMessage').textContent='Choose your computer first.';return}
  $('requestUnlock').disabled=true;$('accessMessage').textContent='Sending request…';
