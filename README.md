@@ -10,10 +10,11 @@ https://wyattggg2009.github.io/payday/
 
 ## Sign in
 
-- Sign in with the same username and password used for The Pack.
-- Payday does not offer public account registration.
-- The app checks that the Pack account is active.
-- Sign-out ends the local Payday session.
+- Sign in to the computer dashboard with the same username and password used for The Pack.
+- Pair Payday Flip once using a six-digit code generated on the signed-in computer. The code expires after five minutes and can only be used once.
+- After pairing, the Flip keeps its device session and uses the computer approval gate for 30-day access windows.
+- Payday does not offer public account registration and checks that the Pack account is active.
+- Sign-out on Flip requires pairing again.
 
 ## Features
 
@@ -21,10 +22,14 @@ https://wyattggg2009.github.io/payday/
 - Live earnings shown to four decimal places.
 - Persistent active shifts and cross-device sync.
 - Daily and Monday-to-Sunday weekly totals.
+- Earnings timeline with selectable 7-day and 30-day views.
+- Detailed live dashboard with quick section navigation, pay-period calculator, and weekly overtime planner.
+- Daily goal progress, paid-hours totals, and shift notes.
 - Editable hourly rate, daily goal, usual weekly hours, and tax profile.
 - Backdate an active clock-in or manually log completed shifts.
 - Estimated take-home pay with federal, Ohio, Dayton, Social Security, and Medicare estimates.
-- Recent shift history and CSV export.
+- Searchable and date-filtered shift history with detailed shift notes and CSV export.
+- Computer notifications and a 30-day Flip-device approval panel.
 - Optional import of older browser-local Payday records; the local copy is retained.
 
 ## Data and privacy
