@@ -24,10 +24,31 @@
 <button id="start">Clock in</button><button class="secondary" id="break" disabled>Start unpaid break</button><button class="danger" id="finish" disabled>Clock out</button>
 </div>
 </section>
+<section class="panel" style="margin-top:16px">
+<h2>Estimated take-home pay</h2><div class="money" style="font-size:42px;letter-spacing:-1px;text-align:left" id="netShift">$0.00</div>
+<div class="sub">After estimated taxes for this shift</div>
+<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><strong id="grossShift">$0.00</strong><small>Gross shift pay</small></div><div class="stat"><strong id="taxShift">$0.00</strong><small>Estimated taxes</small></div></div>
+<div class="sub" id="taxDetails" style="margin-top:14px">Estimated federal, Ohio, Dayton, Social Security and Medicare taxes.</div>
+<p class="note">Estimate only. Assumes Dayton resident tax; excludes school-district tax, benefits, and other deductions.</p>
+</section>
+<section class="panel" style="margin-top:16px">
+<h2>Backlog a shift</h2>
+<div class="grid" style="margin-top:0">
+<label class="field">Work date <input id="logDate" type="date"></label>
+<label class="field">Start time <input id="logStart" type="time" value="08:00"></label>
+<label class="field">End time (leave blank if still working) <input id="logEnd" type="time"></label>
+<label class="field">Unpaid break minutes <input id="logBreak" type="number" min="0" step="1" value="0"></label>
+</div>
+<div class="actions"><button id="applyStart" class="secondary">Set / clock in at this start time</button><button id="savePast">Save completed shift</button></div>
+<p class="note">For today's shift, choose today's date and 8:00 AM, then tap “Set / clock in at this start time.” This adjusts an active shift or starts one from that time. For a finished shift, enter its end time and save it.</p>
+</section>
 <div class="grid">
 <section class="panel"><h2>Pay settings</h2>
 <label class="field">Hourly rate <input id="rate" type="number" min="0.01" step="0.01" value="11.00"></label>
 <label class="field">Daily goal <input id="goal" type="number" min="0" step="1" value="100"></label>
+<label class="field">Usual hours per week <input id="hoursWeek" type="number" min="1" max="100" step="1" value="20"></label>
+<label class="field">Federal tax profile <select id="taxProfile"><option value="standard">Single standard deduction</option><option value="dependent">May be claimed as a dependent</option></select></label>
+<div class="sub">Used to estimate annual income taxes. Adjust these to match your situation.</div>
 <div class="goalbar"><div id="goalFill"></div></div><div class="sub" id="goalText">$0.00 of $100.00</div>
 <p class="note">Unpaid breaks pause the earnings clock. Your rate is saved on this device.</p></section>
 <section class="panel"><h2>This week</h2><div class="money" style="font-size:36px;letter-spacing:-1px;text-align:left" id="week">$0.00</div><div class="sub" id="weekHours">0h 0m worked</div><p class="note">Based on completed shifts and your current shift, using local device time.</p></section>
@@ -39,15 +60,30 @@
 <script>
 const $=id=>document.getElementById(id), KEY='payday_tracker_v1';
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{rate:11,goal:100,active:null,shifts:[]};
+data.hoursWeek=data.hoursWeek??20;data.taxProfile=data.taxProfile??'standard';
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function money(n){return '$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
 function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
 function shiftPay(a){return workedMs(a)*a.rate/3600000}
+function progressiveTax(income,brackets){let tax=0;for(let i=0;i<brackets.length;i++){let lower=i?brackets[i-1][0]:0,upper=brackets[i][0];if(income>lower)tax+=Math.max(0,Math.min(income,upper)-lower)*brackets[i][1]}return tax}
+function annualTaxEstimate(){
+ const annual=Math.max(0,(Number(data.rate)||0)*(Number(data.hoursWeek)||20)*52);
+ const deduction=data.taxProfile==='dependent'?Math.min(16100,Math.max(1350,annual+450)):16100;
+ const taxable=Math.max(0,annual-deduction);
+ const federal=progressiveTax(taxable,[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]);
+ const ohio=annual>26050?332+(annual-26050)*.0275:0;
+ return {annual,federal,ohio};
+}
+function netEstimate(gross){
+ const t=annualTaxEstimate(),base=t.annual||1,fica=gross*.0765,dayton=gross*.025;
+ const federal=gross*t.federal/base,ohio=gross*t.ohio/base;
+ return {net:Math.max(0,gross-federal-ohio-fica-dayton),tax:federal+ohio+fica+dayton,federal,ohio,fica,dayton};
+}
 function dayStart(t){let d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
 function render(){
  const now=Date.now(),a=data.active,rate=Number(data.rate)||0;
- $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);
+ $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile;
  let live=a?shiftPay(a):0,elapsed=a?workedMs(a):0;
  $('earnings').textContent=money(live);$('elapsed').textContent=duration(elapsed);
  $('status').textContent=!a?'Not clocked in':a.breaks.some(b=>!b.end)?'On unpaid break':'Clocked in';
@@ -57,6 +93,8 @@ function render(){
  $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
  let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
  $('today').textContent=money(today);
+ const net=netEstimate(live);$('grossShift').textContent=money(live);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
+ $('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
  let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
  let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
  let wh=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+workedMs(s),0)+(a&&a.start>=weekStart?elapsed:0);
@@ -66,6 +104,26 @@ function render(){
 }
 $('rate').addEventListener('change',e=>{let n=Number(e.target.value);if(n>0){data.rate=n;save();render()}else e.target.value=data.rate});
 $('goal').addEventListener('change',e=>{data.goal=Math.max(0,Number(e.target.value)||0);save();render()});
+$('hoursWeek').addEventListener('change',e=>{data.hoursWeek=Math.min(100,Math.max(1,Number(e.target.value)||20));save();render()});
+$('taxProfile').addEventListener('change',e=>{data.taxProfile=e.target.value;save();render()});
+function localDateValue(d){let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
+$('logDate').value=localDateValue(new Date());
+$('applyStart').onclick=()=>{
+ const date=$('logDate').value,start=$('logStart').value;if(!date||!start){alert('Choose a work date and start time.');return}
+ const stamp=new Date(date+'T'+start).getTime();if(!Number.isFinite(stamp)||stamp>Date.now()){alert('Start time must be valid and cannot be in the future.');return}
+ if(data.active){data.active.start=stamp;data.active.rate=Number(data.rate);data.active.breaks=(data.active.breaks||[]).filter(b=>b.end&&b.end>stamp);alert('Active shift start time updated.')}
+ else data.active={start:stamp,rate:Number(data.rate),breaks:[]};
+ save();render();
+};
+$('savePast').onclick=()=>{
+ const date=$('logDate').value,start=$('logStart').value,end=$('logEnd').value,mins=Math.max(0,Number($('logBreak').value)||0);
+ if(!date||!start||!end){alert('Enter the date, start time, and end time for a completed shift.');return}
+ const s=new Date(date+'T'+start).getTime(),e=new Date(date+'T'+end).getTime();
+ if(!Number.isFinite(s)||!Number.isFinite(e)||e<=s||e>Date.now()){alert('Check the times. End must be after start and cannot be in the future.');return}
+ if(mins*60000>=e-s){alert('Unpaid break must be shorter than the shift.');return}
+ const breaks=mins?[{start:s,end:s+mins*60000}]:[];
+ data.shifts.push({start:s,end:e,rate:Number(data.rate),breaks});data.shifts.sort((x,y)=>x.start-y.start);save();render();alert('Past shift saved.');
+};
 $('start').onclick=()=>{if(data.active)return;data.active={start:Date.now(),rate:Number(data.rate),breaks:[]};save();render()};
 $('break').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();else a.breaks.push({start:Date.now(),end:null});save();render()};
 $('finish').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();a.end=Date.now();data.shifts.push(a);data.active=null;save();render()};
