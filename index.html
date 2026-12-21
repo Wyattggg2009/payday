@@ -26,7 +26,7 @@
 </section>
 <section class="panel" style="margin-top:16px">
 <h2>Estimated take-home pay</h2><div class="money" style="font-size:42px;letter-spacing:-1px;text-align:left" id="netShift">$0.00</div>
-<div class="sub">After estimated taxes for this shift</div>
+<div class="sub">After estimated taxes on today's logged earnings</div>
 <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><strong id="grossShift">$0.00</strong><small>Gross shift pay</small></div><div class="stat"><strong id="taxShift">$0.00</strong><small>Estimated taxes</small></div></div>
 <div class="sub" id="taxDetails" style="margin-top:14px">Estimated federal, Ohio, Dayton, Social Security and Medicare taxes.</div>
 <p class="note">Estimate only. Assumes Dayton resident tax; excludes school-district tax, benefits, and other deductions.</p>
@@ -93,7 +93,7 @@ function render(){
  $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
  let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
  $('today').textContent=money(today);
- const net=netEstimate(live);$('grossShift').textContent=money(live);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
+ const net=netEstimate(today);$('grossShift').textContent=money(today);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
  $('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
  let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
  let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
