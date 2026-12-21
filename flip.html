@@ -160,7 +160,7 @@ async function pairFlip(e){
   const result=await response.json().catch(()=>({error:'The pairing service returned an unreadable response.'}));
   if(!response.ok)throw Error(result.error||'Pairing failed. Generate a new code on your computer.');
   if(!result.token_hash)throw Error('The pairing service did not return a sign-in token.');
-  const verified=await db.auth.verifyOtp({token_hash:result.token_hash,type:result.type||'magiclink'});
+  const verified=await db.auth.verifyOtp({token_hash:result.token_hash,type:'email'});
   if(verified.error)throw verified.error;
   user=verified.data.user;
   if(!user)throw Error('Could not finish signing in.');
