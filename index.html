@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2b"><title>Payday — Live Earnings Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1421;--panel:#142236;--panel2:#1b2d43;--muted:#9aabc0;--green:#55e6a0;--line:#294058;--white:#f5f8fc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1c3950 0,transparent 55%),var(--bg);color:var(--white);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:960px;margin:auto;padding:24px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--green)}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:12px}
+.hero,.panel{background:linear-gradient(145deg,#17283d,#111e30);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 50px #0003}.hero{text-align:center}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.5px;font-weight:700}.money{font-size:clamp(48px,10vw,82px);font-weight:850;letter-spacing:-4px;color:var(--green);font-variant-numeric:tabular-nums;margin:5px 0}.sub{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}.stat{background:#0e1a2a;border:1px solid var(--line);border-radius:15px;padding:14px}.stat strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted)}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}button{border:0;border-radius:12px;padding:13px 19px;font-weight:750;font-size:14px;cursor:pointer;background:var(--green);color:#082016}button.secondary{background:#263b52;color:var(--white);border:1px solid #3b536d}button.danger{background:#512d37;color:#ffdce2;border:1px solid #79404d}button:disabled{opacity:.4;cursor:not-allowed}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.panel h2{font-size:17px;margin:0 0 16px}.field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;color:var(--muted)}input{width:120px;background:#0b1726;border:1px solid var(--line);border-radius:9px;color:var(--white);padding:10px;font:inherit}.goalbar{height:9px;background:#26394d;border-radius:20px;overflow:hidden;margin:12px 0}.goalbar div{height:100%;background:var(--green);width:0;transition:width .3s}.history{width:100%;border-collapse:collapse;font-size:13px}.history th,.history td{text-align:left;padding:10px 5px;border-bottom:1px solid var(--line)}.history th{color:var(--muted);font-weight:600}.history td:last-child,.history th:last-child{text-align:right}.empty{color:var(--muted);padding:12px 0}.note{font-size:12px;color:var(--muted);margin-top:18px}.status{display:inline-flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;background:#718399}.dot.live{background:var(--green);box-shadow:0 0 12px var(--green)}footer{text-align:center;color:#718399;font-size:12px;margin-top:20px}
+@media(max-width:650px){.wrap{padding:16px 12px 40px}.hero,.panel{padding:18px}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.grid{grid-template-columns:1fr}.money{letter-spacing:-2px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">pay<span>day</span>.</div><div class="pill status"><i class="dot" id="dot"></i><span id="status">Not clocked in</span></div></header>
+<section class="hero">
+<div class="eyebrow">ESTIMATED EARNINGS THIS SHIFT</div><div class="money" id="earnings">$0.00</div><div class="sub" id="clockline">Clock in when your shift begins.</div>
+<div class="stats">
+<div class="stat"><strong id="elapsed">00:00:00</strong><small>Time worked</small></div>
+<div class="stat"><strong id="rateLabel">$11.00</strong><small>Hourly rate</small></div>
+<div class="stat"><strong id="today">$0.00</strong><small>Earned today</small></div>
+</div>
+<div class="actions">
+<button id="start">Clock in</button><button class="secondary" id="break" disabled>Start unpaid break</button><button class="danger" id="finish" disabled>Clock out</button>
+</div>
+</section>
+<div class="grid">
+<section class="panel"><h2>Pay settings</h2>
+<label class="field">Hourly rate <input id="rate" type="number" min="0.01" step="0.01" value="11.00"></label>
+<label class="field">Daily goal <input id="goal" type="number" min="0" step="1" value="100"></label>
+<div class="goalbar"><div id="goalFill"></div></div><div class="sub" id="goalText">$0.00 of $100.00</div>
+<p class="note">Unpaid breaks pause the earnings clock. Your rate is saved on this device.</p></section>
+<section class="panel"><h2>This week</h2><div class="money" style="font-size:36px;letter-spacing:-1px;text-align:left" id="week">$0.00</div><div class="sub" id="weekHours">0h 0m worked</div><p class="note">Based on completed shifts and your current shift, using local device time.</p></section>
+</div>
+<section class="panel" style="margin-top:16px"><h2>Recent shifts</h2><div id="history"><div class="empty">Your completed shifts will appear here.</div></div><div class="actions" style="justify-content:flex-start"><button class="secondary" id="export">Export CSV</button><button class="secondary" id="clear">Clear history</button></div></section>
+<p class="note">Payday stores data only in this browser using local storage. Clearing browser data or switching devices may remove it. Earnings are estimates before taxes, deductions, and employer adjustments.</p>
+<footer>PAYDAY · PERSONAL SHIFT TRACKER</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='payday_tracker_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{rate:11,goal:100,active:null,shifts:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function money(n){return '$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
+function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
+function shiftPay(a){return workedMs(a)*a.rate/3600000}
+function dayStart(t){let d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
+function render(){
+ const now=Date.now(),a=data.active,rate=Number(data.rate)||0;
+ $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);
+ let live=a?shiftPay(a):0,elapsed=a?workedMs(a):0;
+ $('earnings').textContent=money(live);$('elapsed').textContent=duration(elapsed);
+ $('status').textContent=!a?'Not clocked in':a.breaks.some(b=>!b.end)?'On unpaid break':'Clocked in';
+ $('dot').className='dot'+(a&&!a.breaks.some(b=>!b.end)?' live':'');
+ $('clockline').textContent=a?(a.breaks.some(b=>!b.end)?'Break started · earnings paused':'Started '+new Date(a.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})):'Clock in when your shift begins.';
+ $('start').disabled=!!a;$('break').disabled=!a;$('finish').disabled=!a;
+ $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
+ let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
+ $('today').textContent=money(today);
+ let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
+ let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
+ let wh=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+workedMs(s),0)+(a&&a.start>=weekStart?elapsed:0);
+ $('week').textContent=money(weekly);$('weekHours').textContent=(wh/3600000).toFixed(2)+' hours worked';
+ let goal=Math.max(0,Number(data.goal)||0);$('goalFill').style.width=(goal?Math.min(100,today/goal*100):0)+'%';$('goalText').textContent=money(today)+' of '+money(goal);
+ if(data.shifts.length){$('history').innerHTML='<table class="history"><thead><tr><th>Date</th><th>Duration</th><th>Pay</th></tr></thead><tbody>'+data.shifts.slice().reverse().slice(0,20).map(s=>`<tr><td>${new Date(s.start).toLocaleDateString()}</td><td>${duration(workedMs(s))}</td><td>${money(shiftPay(s))}</td></tr>`).join('')+'</tbody></table>'}else $('history').innerHTML='<div class="empty">Your completed shifts will appear here.</div>';
+}
+$('rate').addEventListener('change',e=>{let n=Number(e.target.value);if(n>0){data.rate=n;save();render()}else e.target.value=data.rate});
+$('goal').addEventListener('change',e=>{data.goal=Math.max(0,Number(e.target.value)||0);save();render()});
+$('start').onclick=()=>{if(data.active)return;data.active={start:Date.now(),rate:Number(data.rate),breaks:[]};save();render()};
+$('break').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();else a.breaks.push({start:Date.now(),end:null});save();render()};
+$('finish').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();a.end=Date.now();data.shifts.push(a);data.active=null;save();render()};
+$('export').onclick=()=>{let rows=[['Date','Start','End','Hours worked','Hourly rate','Estimated gross pay'],...data.shifts.map(s=>[new Date(s.start).toLocaleDateString(),new Date(s.start).toLocaleTimeString(),new Date(s.end).toLocaleTimeString(),(workedMs(s)/3600000).toFixed(2),s.rate.toFixed(2),shiftPay(s).toFixed(2)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-shifts.csv';a.click();URL.revokeObjectURL(url)};
+$('clear').onclick=()=>{if(confirm('Delete all completed shift history? This cannot be undone.')){data.shifts=[];save();render()}};
+render();setInterval(render,250);
+</script></body></html>
