@@ -31,7 +31,7 @@
 <main id="appView" class="wrap hidden">
 <header class="top"><div class="brand">pay<span>day</span>.</div><div class="topActions"><div class="pill status"><i class="dot" id="dot"></i><span id="status">Not clocked in</span></div><a class="secondary" href="flip.html" style="display:inline-block;text-decoration:none;padding:10px 13px;border-radius:12px;font-weight:750;font-size:13px">Flip phone</a><button class="secondary" id="signOut">Sign out</button></div></header>
 <div id="notice" class="notice" role="status"></div>
-<section class="panel" id="flipApprovalPanel" style="margin-top:16px;display:none;border-color:#55e6a0">
+<section class="panel" id="flipApprovalPanel" style="margin-top:16px;border-color:#55e6a0">
 <h2>Flip phone unlock requests</h2><div class="sub" id="flipApprovalStatus">Waiting for requests…</div>
 <div id="flipApprovalList" style="margin-top:10px"></div>
 <div class="actions" style="justify-content:flex-start"><button class="secondary" id="enableFlipNotifications">Enable computer notifications</button></div>
@@ -94,6 +94,7 @@ let user=null,data={rate:11,goal:100,hoursWeek:20,taxProfile:'dependent',active:
 let trustedComputerId=null,flipApprovalChannel=null,seenFlipRequests=new Set();
 function computerKey(){let k=localStorage.getItem('payday_computer_device_key');if(!k){k=crypto.randomUUID();localStorage.setItem('payday_computer_device_key',k)}return k}
 async function setupTrustedComputer(){
+ $('flipApprovalPanel').style.display='block';
  const key=computerKey();
  const saved=localStorage.getItem('payday_computer_name')||'This computer';
  const r=await client.from('payday_trusted_devices').upsert({owner_id:user.id,device_key:key,device_name:saved,device_type:'computer',last_seen_at:new Date().toISOString()},{onConflict:'owner_id,device_key'}).select('id').single();
