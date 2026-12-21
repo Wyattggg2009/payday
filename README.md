@@ -13,7 +13,7 @@ A browser-only shift and earnings tracker. Default hourly rate: $11.00. Unpaid b
 - Live shift earnings and elapsed paid time.
 - Daily and Monday-to-Sunday weekly totals.
 - Editable hourly rate and daily target.
-- Recent completed shifts and CSV export.
+- Backdate an active clock-in or manually log completed shifts with unpaid breaks.\n- Estimated take-home pay using federal, Ohio, Dayton, Social Security and Medicare assumptions.\n- Recent completed shifts and CSV export.
 - Local browser storage; no account, server, API, or external library.
 
 ## Important
