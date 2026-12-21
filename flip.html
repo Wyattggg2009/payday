@@ -47,10 +47,12 @@ input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-
   <div class="statusbar"><span class="brand">PAYDAY FLIP</span><span id="network">● READY</span></div>
   <div id="login">
    <form class="auth" id="loginForm">
-    <h2>Flip Tracker</h2><p>Sign in with your existing Pack account.</p>
-    <input id="username" autocomplete="username" autocapitalize="none" placeholder="Pack username" maxlength="24" required>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
-    <button id="loginButton">UNLOCK</button><div class="message" id="loginMessage"></div>
+    <h2>Pair Payday Flip</h2>
+    <p>On your signed-in computer, open Payday and generate a one-time Flip pairing code.</p>
+    <input id="pairingCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit pairing code" required>
+    <button id="pairButton">PAIR THIS PHONE</button>
+    <div class="message" id="loginMessage" role="status"></div>
+    <p>Your computer will approve this phone after pairing. You will not need to enter your Pack username or password here.</p>
    </form>
   </div>
   <div id="accessGate" class="auth hidden">
@@ -79,7 +81,7 @@ input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-
     <button id="breakStop" class="secondary" disabled>STOP BREAK</button>
    </div>
    <div class="message" id="message" role="status"></div>
-   <div class="controls" style="margin-top:5px"><button id="signOut" class="secondary" style="grid-column:1/-1;min-height:34px">LOCK / SIGN OUT</button></div>
+   <div class="controls" style="margin-top:5px"><button id="signOut" class="secondary" style="grid-column:1/-1;min-height:34px">SIGN OUT / RE-PAIR</button></div>
   </div>
  </section>
  <div class="keypad" aria-hidden="true"><div class="key"></div><div class="key navkey"></div><div class="key"></div><div class="key"></div><div class="key"></div><div class="key"></div></div>
@@ -114,7 +116,7 @@ async function checkFlipApproval(){
   if(q.data?.status==='denied'){pendingRequestId=null;$('accessMessage').textContent='Request denied. Choose a computer and try again.'}
  }
 }
-$('switchAccount').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];flipDeviceId=null;pendingRequestId=null;$('accessGate').classList.add('hidden');$('tracker').classList.add('hidden');$('login').classList.remove('hidden');$('loginMessage').textContent='Enter your Pack username and password.';};
+$('switchAccount').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];flipDeviceId=null;pendingRequestId=null;$('accessGate').classList.add('hidden');$('tracker').classList.add('hidden');$('login').classList.remove('hidden');$('loginMessage').textContent='Generate a new pairing code on your computer to pair again.';$('pairingCode').value='';};
 $('requestUnlock').onclick=async()=>{
  const target=$('computerSelect').value;if(!target){$('accessMessage').textContent='Choose your computer first.';return}
  $('requestUnlock').disabled=true;$('accessMessage').textContent='Sending request…';
@@ -144,8 +146,32 @@ $('network').textContent='● SYNCED';$('network').style.color='#8dffb6';
 async function load(){let [settings,rows]=await Promise.all([db.from('payday_settings').select('hourly_rate').eq('owner_id',user.id).maybeSingle(),db.from('payday_shifts').select('*').eq('owner_id',user.id).order('started_at',{ascending:false})]);if(settings.error)throw settings.error;if(rows.error)throw rows.error;rate=Number(settings.data?.hourly_rate)||11;shifts=[];active=null;for(const s of rows.data||[]){if(!s.ended_at&&!active)active=s;else if(s.ended_at)shifts.push(s)}paint()}
 async function save(s){let breaks=s.breaks||[],mins=Math.round(breaks.reduce((n,b)=>n+Math.max(0,((b.end?new Date(b.end).getTime():Date.now())-new Date(b.start).getTime())/60000),0));let r=await db.from('payday_shifts').upsert({id:s.id||crypto.randomUUID(),owner_id:user.id,started_at:s.started_at,ended_at:s.ended_at||null,unpaid_break_minutes:mins,breaks,hourly_rate:Number(s.hourly_rate)||rate,note:s.note||null});if(r.error)throw r.error}
 async function action(fn){if(busy)return;busy=true;['clockIn','clockOut','breakStart','breakStop'].forEach(id=>$(id).disabled=true);try{await fn();await load();say('Saved ✓')}catch(e){say(e.message||'Could not save.');}finally{busy=false;paint()}}
-async function signIn(e){e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Connecting…';try{let name=$('username').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name))throw Error('Check your Pack username.');let r=await db.auth.signInWithPassword({email:name+'@connecthub.example.com',password:$('password').value});if(r.error)throw r.error;user=r.data.user;let gate=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(gate.error||!gate.data||gate.data.active!==true){await db.auth.signOut();user=null;throw Error('This Pack account is not active.')}await load();await setupFlipAccess();$('password').value='';$('loginMessage').textContent='';}catch(e){$('loginMessage').textContent=e.message||'Sign in failed.'}finally{$('loginButton').disabled=false}}
-$('loginForm').addEventListener('submit',signIn);
+async function pairFlip(e){
+ e.preventDefault();
+ const code=$('pairingCode').value.trim();
+ if(!/^\\d{6}$/.test(code)){$('loginMessage').textContent='Enter the six-digit code from your computer.';return}
+ $('pairButton').disabled=true;$('loginMessage').textContent='Pairing securely…';
+ try{
+  const response=await fetch(URL+'/functions/v1/payday-flip-pair',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},
+   body:JSON.stringify({code,device_key:flipKey()})
+  });
+  const result=await response.json().catch(()=>({error:'The pairing service returned an unreadable response.'}));
+  if(!response.ok)throw Error(result.error||'Pairing failed. Generate a new code on your computer.');
+  if(!result.token_hash)throw Error('The pairing service did not return a sign-in token.');
+  const verified=await db.auth.verifyOtp({token_hash:result.token_hash,type:result.type||'magiclink'});
+  if(verified.error)throw verified.error;
+  user=verified.data.user;
+  if(!user)throw Error('Could not finish signing in.');
+  const gate=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();
+  if(gate.error||!gate.data||gate.data.active!==true){await db.auth.signOut();user=null;throw Error('This Pack account is not active.')}
+  await load();await setupFlipAccess();
+  $('pairingCode').value='';$('loginMessage').textContent='';
+ }catch(err){$('loginMessage').textContent=err.message||'Pairing failed. Generate a fresh code.'}
+ finally{$('pairButton').disabled=false}
+}
+$('loginForm').addEventListener('submit',pairFlip);
 $('clockIn').onclick=()=>action(async()=>{if(active)throw Error('Already clocked in.');active={started_at:new Date().toISOString(),ended_at:null,hourly_rate:rate,breaks:[]};await save(active)});
 $('clockOut').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');let b=active.breaks.find(x=>!x.end);if(b)b.end=new Date().toISOString();active.ended_at=new Date().toISOString();await save(active)});
 $('breakStart').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');if(active.breaks.some(b=>!b.end))throw Error('Break already running.');active.breaks.push({start:new Date().toISOString(),end:null});await save(active)});
