@@ -139,6 +139,7 @@ button:disabled{opacity:.3}
 (()=>{'use strict';
 const URL='https://fcefqdjjhmkwmavtrbop.supabase.co',KEY='sb_publishable_UMCWad2TwG17RxuidexGxw_5mJo5I2d';
 const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+function setStyle(id,property,value){const element=$(id);if(element)element.style[property]=value;}
 let user=null,active=null,shifts=[],rate=11,dailyGoal=100,busy=false;
 let flipDeviceId=null,computerList=[],pendingRequestId=null;
 function flipKey(){let k=localStorage.getItem('payday_flip_device_key');if(!k){k=crypto.randomUUID();localStorage.setItem('payday_flip_device_key',k)}return k}
@@ -192,8 +193,8 @@ let todayGross=todayRows.reduce((n,s)=>n+pay(s),0)+(active&&new Date(active.star
 let todayMs=todayRows.reduce((n,s)=>n+paidMs(s),0)+(active&&new Date(active.started_at).getTime()>=dayStart()?ms:0);
 $('today').textContent=cash(todayGross);$('todayHours').textContent=(todayMs/3600000).toFixed(2)+'h';
 $('goalText').textContent=cash(todayGross)+' / '+cash(dailyGoal);
-$('goalFill').style.width=(dailyGoal?Math.min(100,todayGross/dailyGoal*100):0)+'%';$('status').textContent=!active?'Not clocked in':activeBreak?'ON UNPAID BREAK':'CLOCKED IN';$('clockIn').disabled=!!active;$('clockOut').disabled=!active;$('breakStart').disabled=!active||activeBreak;$('breakStop').disabled=!active||!activeBreak;
-$('network').textContent='● SYNCED';$('network').style.color='#8dffb6';
+setStyle('goalFill','width',(dailyGoal?Math.min(100,todayGross/dailyGoal*100):0)+'%');$('status').textContent=!active?'Not clocked in':activeBreak?'ON UNPAID BREAK':'CLOCKED IN';$('clockIn').disabled=!!active;$('clockOut').disabled=!active;$('breakStart').disabled=!active||activeBreak;$('breakStop').disabled=!active||!activeBreak;
+$('network').textContent='● SYNCED';setStyle('network','color','#8dffb6');
 }
 async function load(){let [settings,rows]=await Promise.all([db.from('payday_settings').select('hourly_rate,daily_goal').eq('owner_id',user.id).maybeSingle(),db.from('payday_shifts').select('*').eq('owner_id',user.id).order('started_at',{ascending:false})]);if(settings.error)throw settings.error;if(rows.error)throw rows.error;rate=Number(settings.data?.hourly_rate)||11;dailyGoal=Number(settings.data?.daily_goal)||100;shifts=[];active=null;for(const s of rows.data||[]){if(!s.ended_at&&!active)active=s;else if(s.ended_at)shifts.push(s)}paint()}
 async function save(s){let breaks=s.breaks||[],mins=Math.round(breaks.reduce((n,b)=>n+Math.max(0,((b.end?new Date(b.end).getTime():Date.now())-new Date(b.start).getTime())/60000),0));let r=await db.from('payday_shifts').upsert({id:s.id||crypto.randomUUID(),owner_id:user.id,started_at:s.started_at,ended_at:s.ended_at||null,unpaid_break_minutes:mins,breaks,hourly_rate:Number(s.hourly_rate)||rate,note:s.note||null});if(r.error)throw r.error}
