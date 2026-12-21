@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d12">
+<title>Payday Flip</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--shell:#171d25;--edge:#394554;--screen:#07120f;--green:#8dffb6;--muted:#91a99c;--red:#ff7180;--gold:#f4d58b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#26384a,#090d12 65%);color:#effff4;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;align-items:center;padding:18px}
+.phone{width:min(100%,390px);background:linear-gradient(145deg,#303a47,#111820 55%,#27313d);border:2px solid #536171;border-radius:34px;padding:14px;box-shadow:0 28px 90px #000b,inset 0 1px #ffffff22}
+.hinge{height:9px;width:74px;border-radius:9px;background:#080c11;margin:0 auto 12px;box-shadow:inset 0 2px 4px #000}
+.screen{background:radial-gradient(ellipse at 50% 0,#143a2a,#07120f 72%);border:3px solid #050a08;border-radius:17px;min-height:495px;padding:14px 13px 12px;box-shadow:inset 0 0 24px #000b;position:relative;overflow:hidden}
+.screen:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(115deg,#ffffff0b,transparent 30%,transparent 75%,#ffffff05)}
+.statusbar{display:flex;justify-content:space-between;color:#a8c7b4;font-size:10px;letter-spacing:.5px;border-bottom:1px solid #244334;padding-bottom:7px}
+.brand{font-weight:900;letter-spacing:2px;color:var(--green);font-size:12px}
+.clock{font-size:26px;font-weight:800;text-align:center;letter-spacing:1px;margin:12px 0 0;font-variant-numeric:tabular-nums}
+.date{text-align:center;color:var(--muted);font-size:11px;margin-bottom:17px}
+.label{text-align:center;color:#a9c8b5;font-size:10px;letter-spacing:2px;font-weight:800}
+.counter{text-align:center;font-size:clamp(36px,12vw,48px);font-weight:900;letter-spacing:-2px;color:var(--green);font-variant-numeric:tabular-nums;text-shadow:0 0 22px #62ff9a33;white-space:nowrap}
+.earn{text-align:center;font-size:25px;font-weight:850;color:#f3fff6;font-variant-numeric:tabular-nums;margin-top:3px}
+.status{text-align:center;color:var(--gold);font-size:11px;min-height:18px;margin:6px 0 13px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.tile{background:#0b1b14;border:1px solid #28523a;border-radius:9px;text-align:center;padding:8px 4px}
+.tile strong{display:block;color:#eaffef;font-size:15px;font-variant-numeric:tabular-nums}.tile small{font-size:9px;color:#92b19e;letter-spacing:.7px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:0;border-radius:10px;min-height:47px;font:800 13px system-ui;cursor:pointer;background:var(--green);color:#092016;box-shadow:0 3px 0 #36734e}
+button:disabled{opacity:.28;cursor:not-allowed;box-shadow:none}
+button.secondary{background:#243b30;color:#e9fff0;border:1px solid #3d7152;box-shadow:0 3px 0 #13251b}
+button.stop{background:#562932;color:#ffe7eb;border:1px solid #8c4651;box-shadow:0 3px 0 #2d151a}
+.message{min-height:30px;text-align:center;color:var(--green);font-size:11px;padding:9px 0 0}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px auto 0;max-width:230px}
+.key{height:24px;border-radius:8px;background:linear-gradient(#45515f,#202a35);border:1px solid #5b6878;box-shadow:0 2px 0 #080c11}
+.navkey{height:31px;background:linear-gradient(#627181,#2a3542);border-radius:12px}
+.auth{display:grid;gap:10px;margin-top:25px}.auth h2{margin:0;text-align:center;color:var(--green)}.auth p{margin:0;text-align:center;color:var(--muted);font-size:11px}
+input{width:100%;background:#08140e;border:1px solid #31523d;color:white;border-radius:9px;padding:12px;font:inherit}
+.auth button{width:100%}.hidden{display:none!important}
+.foot{text-align:center;color:#8b9aa9;font-size:10px;margin-top:12px}
+@media(min-width:600px){body{padding:28px}.phone{width:350px}}
+</style>
+</head>
+<body>
+<div class="phone">
+ <div class="hinge"></div>
+ <section class="screen">
+  <div class="statusbar"><span class="brand">PAYDAY FLIP</span><span id="network">● READY</span></div>
+  <div id="login">
+   <form class="auth" id="loginForm">
+    <h2>Flip Tracker</h2><p>Sign in with your existing Pack account.</p>
+    <input id="username" autocomplete="username" autocapitalize="none" placeholder="Pack username" maxlength="24" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button id="loginButton">UNLOCK</button><div class="message" id="loginMessage"></div>
+   </form>
+  </div>
+  <div id="tracker" class="hidden">
+   <div class="clock" id="clock">--:--</div><div class="date" id="date">---</div>
+   <div class="label">SHIFT COUNTER</div>
+   <div class="counter" id="elapsed">00:00:00</div>
+   <div class="label" style="margin-top:7px">EARNED THIS SHIFT</div>
+   <div class="earn" id="earnings">$0.0000</div>
+   <div class="status" id="status">Not clocked in</div>
+   <div class="mini">
+    <div class="tile"><strong id="rate">$11.00</strong><small>HOURLY RATE</small></div>
+    <div class="tile"><strong id="today">$0.00</strong><small>TODAY'S PAY</small></div>
+   </div>
+   <div class="controls">
+    <button id="clockIn">CLOCK IN</button>
+    <button id="clockOut" class="stop" disabled>CLOCK OUT</button>
+    <button id="breakStart" class="secondary" disabled>START BREAK</button>
+    <button id="breakStop" class="secondary" disabled>STOP BREAK</button>
+   </div>
+   <div class="message" id="message" role="status"></div>
+   <div class="controls" style="margin-top:5px"><button id="signOut" class="secondary" style="grid-column:1/-1;min-height:34px">LOCK / SIGN OUT</button></div>
+  </div>
+ </section>
+ <div class="keypad" aria-hidden="true"><div class="key"></div><div class="key navkey"></div><div class="key"></div><div class="key"></div><div class="key"></div><div class="key"></div></div>
+ <div class="foot">Compact shift tracker · Syncs with Payday</div>
+</div>
+<script>
+(()=>{'use strict';
+const URL='https://fcefqdjjhmkwmavtrbop.supabase.co',KEY='sb_publishable_UMCWad2TwG17RxuidexGxw_5mJo5I2d';
+const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+let user=null,active=null,shifts=[],rate=11,busy=false;
+const say=t=>$('message').textContent=t||'';
+const cash=(n,d=2)=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const elapsed=ms=>{let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')};
+const dayStart=()=>{let d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+function paidMs(s,now=Date.now()){let end=s.ended_at?new Date(s.ended_at).getTime():now,total=end-new Date(s.started_at).getTime();for(const b of (s.breaks||[])){let a=new Date(b.start).getTime(),z=b.end?new Date(b.end).getTime():end;total-=Math.max(0,z-a)}return Math.max(0,total)}
+function pay(s){return paidMs(s)*Number(s.hourly_rate||0)/3600000}
+function paint(){let now=new Date(),activeBreak=active&&(active.breaks||[]).some(b=>!b.end),ms=active?paidMs(active):0,gross=active?pay(active):0;
+$('clock').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});$('date').textContent=now.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+$('elapsed').textContent=elapsed(ms);$('earnings').textContent=cash(gross,4);$('rate').textContent=cash(rate);
+let todayGross=shifts.filter(s=>new Date(s.started_at).getTime()>=dayStart()).reduce((n,s)=>n+pay(s),0)+(active&&new Date(active.started_at).getTime()>=dayStart()?gross:0);
+$('today').textContent=cash(todayGross);$('status').textContent=!active?'Not clocked in':activeBreak?'ON UNPAID BREAK':'CLOCKED IN';$('clockIn').disabled=!!active;$('clockOut').disabled=!active;$('breakStart').disabled=!active||activeBreak;$('breakStop').disabled=!active||!activeBreak;
+$('network').textContent='● SYNCED';$('network').style.color='#8dffb6';
+}
+async function load(){let [settings,rows]=await Promise.all([db.from('payday_settings').select('hourly_rate').eq('owner_id',user.id).maybeSingle(),db.from('payday_shifts').select('*').eq('owner_id',user.id).order('started_at',{ascending:false})]);if(settings.error)throw settings.error;if(rows.error)throw rows.error;rate=Number(settings.data?.hourly_rate)||11;shifts=[];active=null;for(const s of rows.data||[]){if(!s.ended_at&&!active)active=s;else if(s.ended_at)shifts.push(s)}paint()}
+async function save(s){let breaks=s.breaks||[],mins=Math.round(breaks.reduce((n,b)=>n+Math.max(0,((b.end?new Date(b.end).getTime():Date.now())-new Date(b.start).getTime())/60000),0));let r=await db.from('payday_shifts').upsert({id:s.id||crypto.randomUUID(),owner_id:user.id,started_at:s.started_at,ended_at:s.ended_at||null,unpaid_break_minutes:mins,breaks,hourly_rate:Number(s.hourly_rate)||rate,note:s.note||null});if(r.error)throw r.error}
+async function action(fn){if(busy)return;busy=true;['clockIn','clockOut','breakStart','breakStop'].forEach(id=>$(id).disabled=true);try{await fn();await load();say('Saved ✓')}catch(e){say(e.message||'Could not save.');}finally{busy=false;paint()}}
+async function signIn(e){e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Connecting…';try{let name=$('username').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name))throw Error('Check your Pack username.');let r=await db.auth.signInWithPassword({email:name+'@connecthub.example.com',password:$('password').value});if(r.error)throw r.error;user=r.data.user;let gate=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(gate.error||!gate.data||gate.data.active!==true){await db.auth.signOut();user=null;throw Error('This Pack account is not active.')}await load();$('password').value='';$('login').classList.add('hidden');$('tracker').classList.remove('hidden');$('loginMessage').textContent='';}catch(e){$('loginMessage').textContent=e.message||'Sign in failed.'}finally{$('loginButton').disabled=false}}
+$('loginForm').addEventListener('submit',signIn);
+$('clockIn').onclick=()=>action(async()=>{if(active)throw Error('Already clocked in.');active={started_at:new Date().toISOString(),ended_at:null,hourly_rate:rate,breaks:[]};await save(active)});
+$('clockOut').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');let b=active.breaks.find(x=>!x.end);if(b)b.end=new Date().toISOString();active.ended_at=new Date().toISOString();await save(active)});
+$('breakStart').onclick=()=>action(async()=>{if(!active)throw Error('Clock in first.');if(active.breaks.some(b=>!b.end))throw Error('Break already running.');active.breaks.push({start:new Date().toISOString(),end:null});await save(active)});
+$('breakStop').onclick=()=>action(async()=>{if(!active)throw Error('No active shift.');let b=active.breaks.find(x=>!x.end);if(!b)throw Error('No break is running.');b.end=new Date().toISOString();await save(active)});
+$('signOut').onclick=async()=>{await db.auth.signOut();user=null;active=null;shifts=[];$('tracker').classList.add('hidden');$('login').classList.remove('hidden');say('')};
+db.auth.getSession().then(async r=>{if(r.data.session){user=r.data.session.user;let g=await db.from('ch_accounts').select('active').eq('id',user.id).maybeSingle();if(g.data?.active){try{await load();$('login').classList.add('hidden');$('tracker').classList.remove('hidden')}catch(e){say(e.message)}}else await db.auth.signOut()}});
+setInterval(()=>{if(user)paint()},250);
+})();
+</script>
+</body></html>
