@@ -62,7 +62,75 @@ const $=id=>document.getElementById(id), KEY='payday_tracker_v1';
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{rate:11,goal:100,active:null,shifts:[]};
 data.hoursWeek=data.hoursWeek??20;data.taxProfile=data.taxProfile??'standard';
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
-function money(n){return '$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function money(n,places=2){return '
+function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
+function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
+function shiftPay(a){return workedMs(a)*a.rate/3600000}
+function progressiveTax(income,brackets){let tax=0;for(let i=0;i<brackets.length;i++){let lower=i?brackets[i-1][0]:0,upper=brackets[i][0];if(income>lower)tax+=Math.max(0,Math.min(income,upper)-lower)*brackets[i][1]}return tax}
+function annualTaxEstimate(){
+ const annual=Math.max(0,(Number(data.rate)||0)*(Number(data.hoursWeek)||20)*52);
+ const deduction=data.taxProfile==='dependent'?Math.min(16100,Math.max(1350,annual+450)):16100;
+ const taxable=Math.max(0,annual-deduction);
+ const federal=progressiveTax(taxable,[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]);
+ const ohio=annual>26050?332+(annual-26050)*.0275:0;
+ return {annual,federal,ohio};
+}
+function netEstimate(gross){
+ const t=annualTaxEstimate(),base=t.annual||1,fica=gross*.0765,dayton=gross*.025;
+ const federal=gross*t.federal/base,ohio=gross*t.ohio/base;
+ return {net:Math.max(0,gross-federal-ohio-fica-dayton),tax:federal+ohio+fica+dayton,federal,ohio,fica,dayton};
+}
+function dayStart(t){let d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
+function render(){
+ const now=Date.now(),a=data.active,rate=Number(data.rate)||0;
+ $('rate').value=rate;$('goal').value=data.goal;$('rateLabel').textContent=money(rate);$('hoursWeek').value=data.hoursWeek;$('taxProfile').value=data.taxProfile;
+ let live=a?shiftPay(a):0,elapsed=a?workedMs(a):0;
+ $('earnings').textContent=money(live,4);$('elapsed').textContent=duration(elapsed);
+ $('status').textContent=!a?'Not clocked in':a.breaks.some(b=>!b.end)?'On unpaid break':'Clocked in';
+ $('dot').className='dot'+(a&&!a.breaks.some(b=>!b.end)?' live':'');
+ $('clockline').textContent=a?(a.breaks.some(b=>!b.end)?'Break started · earnings paused':'Started '+new Date(a.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})):'Clock in when your shift begins.';
+ $('start').disabled=!!a;$('break').disabled=!a;$('finish').disabled=!a;
+ $('break').textContent=a&&a.breaks.some(b=>!b.end)?'End unpaid break':'Start unpaid break';
+ let today=data.shifts.filter(s=>s.start>=dayStart(now)).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=dayStart(now)?live:0);
+ $('today').textContent=money(today);
+ const net=netEstimate(today);$('grossShift').textContent=money(today);$('netShift').textContent=money(net.net);$('taxShift').textContent=money(net.tax);
+ $('taxDetails').textContent='Federal '+money(net.federal)+' · Ohio '+money(net.ohio)+' · Dayton '+money(net.dayton)+' · Social Security '+money(net.fica*.810457516)+' · Medicare '+money(net.fica*.189542484)+'.';
+ let monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));let weekStart=monday.getTime();
+ let weekly=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+shiftPay(s),0)+(a&&a.start>=weekStart?live:0);
+ let wh=data.shifts.filter(s=>s.start>=weekStart).reduce((v,s)=>v+workedMs(s),0)+(a&&a.start>=weekStart?elapsed:0);
+ $('week').textContent=money(weekly);$('weekHours').textContent=(wh/3600000).toFixed(2)+' hours worked';
+ let goal=Math.max(0,Number(data.goal)||0);$('goalFill').style.width=(goal?Math.min(100,today/goal*100):0)+'%';$('goalText').textContent=money(today)+' of '+money(goal);
+ if(data.shifts.length){$('history').innerHTML='<table class="history"><thead><tr><th>Date</th><th>Duration</th><th>Pay</th></tr></thead><tbody>'+data.shifts.slice().reverse().slice(0,20).map(s=>`<tr><td>${new Date(s.start).toLocaleDateString()}</td><td>${duration(workedMs(s))}</td><td>${money(shiftPay(s))}</td></tr>`).join('')+'</tbody></table>'}else $('history').innerHTML='<div class="empty">Your completed shifts will appear here.</div>';
+}
+$('rate').addEventListener('change',e=>{let n=Number(e.target.value);if(n>0){data.rate=n;save();render()}else e.target.value=data.rate});
+$('goal').addEventListener('change',e=>{data.goal=Math.max(0,Number(e.target.value)||0);save();render()});
+$('hoursWeek').addEventListener('change',e=>{data.hoursWeek=Math.min(100,Math.max(1,Number(e.target.value)||20));save();render()});
+$('taxProfile').addEventListener('change',e=>{data.taxProfile=e.target.value;save();render()});
+function localDateValue(d){let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
+$('logDate').value=localDateValue(new Date());
+$('applyStart').onclick=()=>{
+ const date=$('logDate').value,start=$('logStart').value;if(!date||!start){alert('Choose a work date and start time.');return}
+ const stamp=new Date(date+'T'+start).getTime();if(!Number.isFinite(stamp)||stamp>Date.now()){alert('Start time must be valid and cannot be in the future.');return}
+ if(data.active){data.active.start=stamp;data.active.rate=Number(data.rate);data.active.breaks=(data.active.breaks||[]).filter(b=>b.end&&b.end>stamp);alert('Active shift start time updated.')}
+ else data.active={start:stamp,rate:Number(data.rate),breaks:[]};
+ save();render();
+};
+$('savePast').onclick=()=>{
+ const date=$('logDate').value,start=$('logStart').value,end=$('logEnd').value,mins=Math.max(0,Number($('logBreak').value)||0);
+ if(!date||!start||!end){alert('Enter the date, start time, and end time for a completed shift.');return}
+ const s=new Date(date+'T'+start).getTime(),e=new Date(date+'T'+end).getTime();
+ if(!Number.isFinite(s)||!Number.isFinite(e)||e<=s||e>Date.now()){alert('Check the times. End must be after start and cannot be in the future.');return}
+ if(mins*60000>=e-s){alert('Unpaid break must be shorter than the shift.');return}
+ const breaks=mins?[{start:s,end:s+mins*60000}]:[];
+ data.shifts.push({start:s,end:e,rate:Number(data.rate),breaks});data.shifts.sort((x,y)=>x.start-y.start);save();render();alert('Past shift saved.');
+};
+$('start').onclick=()=>{if(data.active)return;data.active={start:Date.now(),rate:Number(data.rate),breaks:[]};save();render()};
+$('break').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();else a.breaks.push({start:Date.now(),end:null});save();render()};
+$('finish').onclick=()=>{let a=data.active;if(!a)return;let open=a.breaks.find(b=>!b.end);if(open)open.end=Date.now();a.end=Date.now();data.shifts.push(a);data.active=null;save();render()};
+$('export').onclick=()=>{let rows=[['Date','Start','End','Hours worked','Hourly rate','Estimated gross pay'],...data.shifts.map(s=>[new Date(s.start).toLocaleDateString(),new Date(s.start).toLocaleTimeString(),new Date(s.end).toLocaleTimeString(),(workedMs(s)/3600000).toFixed(2),s.rate.toFixed(2),shiftPay(s).toFixed(2)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payday-shifts.csv';a.click();URL.revokeObjectURL(url)};
+$('clear').onclick=()=>{if(confirm('Delete all completed shift history? This cannot be undone.')){data.shifts=[];save();render()}};
+render();setInterval(render,250);
+</script></body></html>+(n||0).toLocaleString('en-US',{minimumFractionDigits:places,maximumFractionDigits:places})}
 function duration(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
 function workedMs(a,now=Date.now()){if(!a)return 0;let end=a.end||now;let total=end-a.start;for(const b of a.breaks){total-=Math.max(0,(b.end||end)-b.start)}return Math.max(0,total)}
 function shiftPay(a){return workedMs(a)*a.rate/3600000}
